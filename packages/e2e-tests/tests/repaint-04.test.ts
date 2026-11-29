@@ -25,11 +25,11 @@ test("repaint-04: prefers nearest (<=) paint when seeking between paints", async
 
   {
     // Before the first paint there is no earlier paint to show, and the next one must not be used.
-    // A repaint may still render the document as it is at this point, which is still empty.
+    // A repaint renders the document as it is at this point, which has no body yet and is blank.
     await warpToMessageAndWaitForPaint(page, "Before first paint");
 
-    expect(await getGraphicsScreenshotType(page)).not.toBe("cached-paint");
-    expect([null, "#FFFFFF"]).toContain(await getGraphicsPixelColor(page, 0, 0));
+    expect(await getGraphicsScreenshotType(page)).toBe("repaint");
+    expect(await getGraphicsPixelColor(page, 0, 0)).toBe("#FFFFFF");
   }
 
   {
