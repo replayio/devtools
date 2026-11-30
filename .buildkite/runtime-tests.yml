@@ -1,5 +1,7 @@
 steps:
   - label: "Runtime e2e tests (linux-x86_64)"
+    # The processor-sessions step downloads the re-recorded examples.json from this step by key.
+    key: "runtime-e2e-linux"
     if: (build.env("OS") == "linux" && build.env("ARCH") == "x86_64") || (build.env("OS") == null && build.env("ARCH") == null)
     timeout_in_minutes: 60
     commands:
@@ -42,6 +44,58 @@ steps:
       PLAYWRIGHT_CHROMIUM: "true"
       RECORD_REPLAY_DIRECTORY: "/mnt/data/replay"
       AWS_DEFAULT_REGION: "us-east-2"
+
+  # Runs the same tests as the step above against processor sessions, using the examples that
+  # step re-records. It starts at the same time and waits for that step's examples.json
+  # artifact. Soft fail while processor sessions are being evaluated, so a failure here doesn't
+  # fail the triggering Chromium build.
+  - label: "Runtime e2e tests, processor sessions (linux-x86_64)"
+    key: "runtime-e2e-processor-linux"
+    if: build.env("OS") == "linux" && build.env("ARCH") == "x86_64" && build.env("RECORD_REPLAY_METADATA_SOURCE_BRANCH") == "main"
+    soft_fail: true
+    timeout_in_minutes: 75
+    commands:
+      - "mkdir -p /mnt/data/replay"
+      # The e2e=true pods still run Node 18, which Playwright 1.62 refuses. Use .nvmrc's Node
+      # from the official tarball until the buildkite-e2e image is rebuilt with a newer Node.
+      - |
+        NODE_VERSION=$$(tr -d 'v[:space:]' < .nvmrc)
+        NODE_DIR=$$(mktemp -d)
+        trap 'rm -rf "$$NODE_DIR"' EXIT
+        curl -fsSL "https://nodejs.org/dist/v$${NODE_VERSION}/node-v$${NODE_VERSION}-linux-x64.tar.xz" | tar -xJ -C "$$NODE_DIR" --strip-components=1
+        export PATH="$$NODE_DIR/bin:$$PATH"
+        hash -r
+        node --version
+      - "be_cmd node_deps -- npx yarn install"
+      - "npx tsc --build packages/playwright-recorder/tsconfig.json"
+      - "be_cmd run_tests -- ts-node ./packages/e2e-tests/scripts/buildkite_run_processor_tests-linux-x86_64.ts"
+    agents:
+      - "e2e=true"
+    plugins:
+      - seek-oss/aws-sm#v2.3.1:
+          region: us-east-2
+          env:
+            AUTOMATED_TEST_SECRET: "graphql-automated-test-secret"
+            RECORD_REPLAY_API_KEY: "runtime-record-replay-api-key"
+            HASURA_ADMIN_SECRET: "prod/hasura-admin-secret"
+            BUILD_USER_ACCESS_KEY_ID:
+              secret-id: "prod/build-user"
+              json-key: ".access_key_id"
+            BUILD_USER_SECRET_ACCESS_KEY:
+              secret-id: "prod/build-user"
+              json-key: ".secret_access_key"
+            RUNTIME_TEAM_API_KEY: runtime-replay-api-key
+            BUILDEVENT_APIKEY: honeycomb-api-key
+            BUILDEVENT_BUILDKITE_API_TOKEN: buildkite-api-token-honeycomb-build-events
+      - replayio/buildevents#0c2adb2: ~
+    env:
+      DISPLAY: ":99"
+      PLAYWRIGHT_HEADLESS: "true"
+      PLAYWRIGHT_CHROMIUM: "true"
+      RECORD_REPLAY_DIRECTORY: "/mnt/data/replay"
+      AWS_DEFAULT_REGION: "us-east-2"
+      E2E_PROCESSOR_SESSIONS: "1"
+      RECORD_REPLAY_METADATA_TEST_RUN_TITLE: "E2E Tests (processor sessions)"
 
   - label: "Runtime e2e tests (macos-arm64)"
     if: build.env("OS") == "macos" && build.env("ARCH") == "arm64"

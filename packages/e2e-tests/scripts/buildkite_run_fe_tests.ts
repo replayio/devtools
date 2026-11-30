@@ -104,7 +104,7 @@ function computePct(current: number, total: number) {
 /**
  * Get all examples that should re-record and their depending tests.
  */
-function gatherChromiumExamplesAndTests() {
+export function gatherChromiumExamplesAndTests() {
   const { testFileToInfoMap, exampleToTestMap } = getStats();
   const testFiles = new Set<string>();
   const exampleFiles = new Set<string>();
@@ -222,24 +222,18 @@ function testHttpConnection(
   });
 }
 
-export default async function run_fe_tests(
-  CHROME_BINARY_PATH: string | undefined,
-  runInCI = true,
-  nWorkers = 4,
-  testOverrides?: string[]
-) {
-  if (testOverrides) {
-    TestFileOverrideList = testOverrides;
-  }
-  console.group("START");
-  console.time("START time");
+export function getEnvWrapper(runInCI: boolean) {
+  return runInCI && os.platform() === "linux" ? "xvfb-run" : "";
+}
 
-  const envWrapper = runInCI && os.platform() === "linux" ? "xvfb-run" : "";
-  const TestRootPath = path.join(
+export function getTestRootPath() {
+  return path.join(
     process.env.REPLAY_DIR ? path.join(process.env.REPLAY_DIR, "devtools") : ".",
     "packages/e2e-tests"
   );
+}
 
+export function prepareTestEnv(CHROME_BINARY_PATH: string | undefined) {
   CHROME_BINARY_PATH ||= process.env.REPLAY_CHROMIUM_EXECUTABLE_PATH;
   if (!CHROME_BINARY_PATH) {
     console.warn(
@@ -267,6 +261,66 @@ export default async function run_fe_tests(
 
   // Debug replay:cli by default.
   process.env.DEBUG = "replay:cli";
+}
+
+export function runPlaywrightTests(
+  envWrapper: string,
+  testRootPath: string,
+  nWorkers: number,
+  testFiles: string[]
+) {
+  execSync(
+    `${envWrapper} npx playwright test --grep-invert node_ --project=replay-chromium --workers=${nWorkers} --retries=2 ${testFiles.join(
+      " "
+    )}`,
+    {
+      cwd: testRootPath,
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        // Replay the tests against prod backend devtools.
+        PLAYWRIGHT_TEST_BASE_URL: "https://app.replay.io",
+        REPLAY_API_KEY: process.env.RUNTIME_TEAM_API_KEY,
+        REPLAY_UPLOAD: "1",
+
+        // [RUN-3257] Enable JS ASSERTS:
+        RECORD_REPLAY_JS_OBJECT_ASSERTS: "1",
+        RECORD_REPLAY_JS_PROGRESS_ASSERTS: "1",
+        RECORD_REPLAY_JS_PROGRESS_CHECKS: "1",
+      },
+    }
+  );
+}
+
+// The processor-sessions step downloads the re-recorded examples.json from this step.
+// The upload is best effort, so a failure here doesn't fail the controller tests.
+function publishExamplesArtifact(testRootPath: string) {
+  try {
+    execSync("buildkite-agent artifact upload examples.json", {
+      cwd: testRootPath,
+      stdio: "inherit",
+    });
+  } catch (error) {
+    console.warn(chalk.yellow(`Failed to upload examples.json artifact: ${error}`));
+  }
+}
+
+export default async function run_fe_tests(
+  CHROME_BINARY_PATH: string | undefined,
+  runInCI = true,
+  nWorkers = 4,
+  testOverrides?: string[]
+) {
+  if (testOverrides) {
+    TestFileOverrideList = testOverrides;
+  }
+  console.group("START");
+  console.time("START time");
+
+  const envWrapper = getEnvWrapper(runInCI);
+  const TestRootPath = getTestRootPath();
+
+  prepareTestEnv(CHROME_BINARY_PATH);
 
   let webProc;
   if (runInCI) {
@@ -331,36 +385,17 @@ export default async function run_fe_tests(
 
       // Without the wait, the next xvfb-run command can fail.
       execSync("sleep 5");
+
+      if (process.env.BUILDKITE) {
+        publishExamplesArtifact(TestRootPath);
+      }
     }
     console.timeEnd("SAVE-EXAMPLES time");
     console.groupEnd();
 
     console.group("TESTS");
     console.time("TESTS time");
-    {
-      // Run the known-passing tests.
-      execSync(
-        `${envWrapper} npx playwright test --grep-invert node_ --project=replay-chromium --workers=${nWorkers} --retries=2 ${testFiles.join(
-          " "
-        )}`,
-        {
-          cwd: TestRootPath,
-          stdio: "inherit",
-          env: {
-            ...process.env,
-            // Replay the tests against prod backend devtools.
-            PLAYWRIGHT_TEST_BASE_URL: "https://app.replay.io",
-            REPLAY_API_KEY: process.env.RUNTIME_TEAM_API_KEY,
-            REPLAY_UPLOAD: "1",
-
-            // [RUN-3257] Enable JS ASSERTS:
-            RECORD_REPLAY_JS_OBJECT_ASSERTS: "1",
-            RECORD_REPLAY_JS_PROGRESS_ASSERTS: "1",
-            RECORD_REPLAY_JS_PROGRESS_CHECKS: "1",
-          },
-        }
-      );
-    }
+    runPlaywrightTests(envWrapper, TestRootPath, nWorkers, testFiles);
     console.timeEnd("TESTS time");
     console.groupEnd();
     // Make sure the web server shuts down.
