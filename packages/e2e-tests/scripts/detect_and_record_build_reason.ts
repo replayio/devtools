@@ -176,7 +176,13 @@ async function graphql<ResultT, VariablesT = Record<string, unknown>>(
         res.on("end", () => {
           const result = JSON.parse(respBody);
           if (result.errors) {
-            reject(result.errors[0]);
+            reject(
+              new Error(
+                `Buildkite GraphQL request failed (HTTP ${res.statusCode}): ${JSON.stringify(
+                  result.errors
+                )}`
+              )
+            );
             return;
           }
           resolve(result.data);
