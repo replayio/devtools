@@ -5,6 +5,7 @@
 // waiting for a cold start. Processors shut down after 30 minutes without activity, so run
 // this shortly before the tests.
 
+import { execFileSync } from "child_process";
 import chalk from "chalk";
 
 import examples from "../examples.json";
@@ -198,8 +199,13 @@ async function main() {
     throw new Error("RECORD_REPLAY_API_KEY must be set");
   }
 
+  const onlyExamples = process.env.WARM_EXAMPLES
+    ? new Set(process.env.WARM_EXAMPLES.split(",").filter(Boolean))
+    : undefined;
+
   const recordings = Object.entries(examples)
     .filter(([exampleKey]) => !SKIPPED_EXAMPLES.has(exampleKey))
+    .filter(([exampleKey]) => !onlyExamples || onlyExamples.has(exampleKey))
     .map(([exampleKey, example]) => ({ exampleKey, recordingId: example.recording }));
 
   console.log(
@@ -254,6 +260,31 @@ async function main() {
           outcome.state
         }${outcome.detail ? ` - ${outcome.detail}` : ""}`
       );
+    }
+  }
+
+  if (process.env.BUILDKITE && notReady.length > 0) {
+    const lines = notReady.map(
+      outcome =>
+        `- \`${outcome.exampleKey}\` (${outcome.recordingId}): ${outcome.state}${
+          outcome.detail ? ` - ${outcome.detail}` : ""
+        }`
+    );
+    try {
+      execFileSync(
+        "buildkite-agent",
+        [
+          "annotate",
+          "--style",
+          "warning",
+          "--context",
+          "processor-e2e-warm",
+          `${notReady.length}/${outcomes.length} recordings not warmed:\n\n${lines.join("\n")}`,
+        ],
+        { stdio: "inherit" }
+      );
+    } catch (error) {
+      console.warn(`Failed to annotate the build: ${error}`);
     }
   }
 }
