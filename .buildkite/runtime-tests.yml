@@ -1,6 +1,6 @@
 steps:
-  # Tests run against processor sessions. Set E2E_CONTROLLER_SESSIONS=1 on the build to use
-  # controller sessions instead.
+  # Tests on both platforms run against processor sessions. Set E2E_CONTROLLER_SESSIONS=1 on
+  # the build to use controller sessions instead.
   - label: "Runtime e2e tests (linux-x86_64)"
     key: "runtime-e2e-linux"
     if: (build.env("OS") == "linux" && build.env("ARCH") == "x86_64") || (build.env("OS") == null && build.env("ARCH") == null)

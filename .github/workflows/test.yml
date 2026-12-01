@@ -49,11 +49,12 @@ jobs:
   # Starts a processor for each example recording, so most tests open a recording that is
   # already loaded instead of waiting for a cold start. The tests don't wait for this job; a
   # test that gets to a recording first starts it cold. E2E processors shut down after
-  # 5 minutes without activity.
+  # 5 minutes without activity, so this job keeps pinging them for 20 minutes from the
+  # start of warming, which covers a normal test run.
   warm-processor-recordings:
     name: Warm example recordings for processor sessions
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup node
@@ -81,6 +82,8 @@ jobs:
       - name: Warm recordings
         run: yarn ts-node scripts/warm-processor-recordings.ts
         working-directory: ./packages/e2e-tests
+        env:
+          WARM_KEEPALIVE_MINUTES: 20
   e2etest:
     name: End-to-end tests (${{ matrix.shard }})
     runs-on: ubuntu-22.04

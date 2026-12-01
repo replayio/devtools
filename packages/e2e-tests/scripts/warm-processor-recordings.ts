@@ -3,8 +3,8 @@
 // Starts a processor for every example recording and waits until each one has finished
 // processing, so the processor-session e2e tests open warm recordings instead of each test
 // waiting for a cold start. E2E processors shut down after 5 minutes without activity, so run
-// this shortly before the tests, or use RecordingWarmer's keepalive to hold them up for a
-// whole test run.
+// this shortly before the tests, set WARM_KEEPALIVE_MINUTES to keep pinging them while the
+// tests run, or use RecordingWarmer's keepalive directly.
 
 import { execFileSync } from "child_process";
 import chalk from "chalk";
@@ -22,6 +22,9 @@ const REQUEST_TIMEOUT_MS = (WAIT_SECONDS_PER_CALL + 30) * 1000;
 // Any request to a processor resets its inactivity timer, so pinging well inside the
 // 5 minute timeout keeps it running.
 const KEEPALIVE_INTERVAL_MS = 3 * 60_000;
+// When run as a script, keep the warmed recordings up until this long after the script
+// started. Off by default.
+const KEEPALIVE_MS = Number(process.env.WARM_KEEPALIVE_MINUTES || 0) * 60_000;
 
 // Example keys whose recordings are expected to be unavailable.
 export const SKIPPED_EXAMPLES = new Set(["deleted-replay"]);
@@ -432,9 +435,10 @@ async function main() {
     } minute limit)`
   );
 
+  const startTime = Date.now();
   const warmer = new RecordingWarmer(apiKey, {
-    deadline: Date.now() + DEADLINE_MS,
-    keepAlive: false,
+    deadline: startTime + DEADLINE_MS,
+    keepAlive: KEEPALIVE_MS > 0,
   });
   for (const { exampleKey, recordingId } of recordings) {
     warmer.add(exampleKey, recordingId);
@@ -442,6 +446,13 @@ async function main() {
   await warmer.waitForPending();
 
   reportNotWarmed(warmer.currentOutcomes());
+
+  const keepAliveRemainingMs = startTime + KEEPALIVE_MS - Date.now();
+  if (keepAliveRemainingMs > 0) {
+    console.log(`Keeping recordings warm for ${Math.round(keepAliveRemainingMs / 60_000)} minutes`);
+    await new Promise(resolve => setTimeout(resolve, keepAliveRemainingMs));
+  }
+  warmer.stop();
 }
 
 if (require.main === module) {
