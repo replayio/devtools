@@ -72,9 +72,23 @@ test("playwright-04: Test Step buttons and menu item", async ({
   // Verify that's disabled.
   await firstJ2CStep.click();
   const menuButton = getByTestName(firstJ2CStep, "TestSectionRowMenuButton");
-  await menuButton.click();
-
   const jumpToSourceMenuItem = page.getByText("Jump to test source");
+
+  // Clicking a step seeks, and the console then smooth-scrolls to the current time.
+  // The context menu closes on any scroll, so retry until it stays open.
+  const openStepMenu = async () => {
+    await waitFor(
+      async () => {
+        if (!(await jumpToSourceMenuItem.isVisible())) {
+          await menuButton.click();
+        }
+        await expect(jumpToSourceMenuItem).toBeVisible({ timeout: 1_000 });
+      },
+      { timeout: 30_000 }
+    );
+  };
+
+  await openStepMenu();
   expect(await jumpToSourceMenuItem.getAttribute("data-disabled")).toBe("true");
 
   // hide the context menu
@@ -83,7 +97,7 @@ test("playwright-04: Test Step buttons and menu item", async ({
   await firstJ2CStep.click();
   const pausedTimelinePercent = await getTimelineCurrentPercent(page);
 
-  await menuButton.click();
+  await openStepMenu();
   await page.getByText("Play to here").click();
 
   // Should jump backwards and start playing
@@ -101,7 +115,7 @@ test("playwright-04: Test Step buttons and menu item", async ({
     { timeout: 30000 }
   );
 
-  await menuButton.click();
+  await openStepMenu();
   await page.getByText("Show after").click();
 
   // Should have gone forward a couple seconds
