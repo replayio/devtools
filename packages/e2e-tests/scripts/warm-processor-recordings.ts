@@ -2,8 +2,9 @@
 
 // Starts a processor for every example recording and waits until each one has finished
 // processing, so the processor-session e2e tests open warm recordings instead of each test
-// waiting for a cold start. Processors shut down after 30 minutes without activity, so run
-// this shortly before the tests.
+// waiting for a cold start. E2E processors shut down after 5 minutes without activity, so run
+// this shortly before the tests, set WARM_KEEPALIVE_MINUTES to keep pinging them while the
+// tests run, or use RecordingWarmer's keepalive directly.
 
 import { execFileSync } from "child_process";
 import chalk from "chalk";
@@ -18,9 +19,15 @@ const CONCURRENCY = Number(process.env.WARM_CONCURRENCY || 8);
 const DEADLINE_MS = Number(process.env.WARM_DEADLINE_MINUTES || 20) * 60_000;
 const WAIT_SECONDS_PER_CALL = 60;
 const REQUEST_TIMEOUT_MS = (WAIT_SECONDS_PER_CALL + 30) * 1000;
+// Any request to a processor resets its inactivity timer, so pinging well inside the
+// 5 minute timeout keeps it running.
+const KEEPALIVE_INTERVAL_MS = 3 * 60_000;
+// When run as a script, keep the warmed recordings up until this long after the script
+// started. Off by default.
+const KEEPALIVE_MS = Number(process.env.WARM_KEEPALIVE_MINUTES || 0) * 60_000;
 
 // Example keys whose recordings are expected to be unavailable.
-const SKIPPED_EXAMPLES = new Set(["deleted-replay"]);
+export const SKIPPED_EXAMPLES = new Set(["deleted-replay"]);
 
 type WarmState = "ready" | "processing" | "crashed" | "failed";
 
@@ -29,9 +36,10 @@ type WarmResult = {
   phase: string;
   elapsedMs: number;
   error?: string;
+  previousRun?: { reason: string; endedAt: string; unexpected: boolean };
 };
 
-type Outcome = {
+export type Outcome = {
   exampleKey: string;
   recordingId: string;
   state: WarmState | "timed out" | "error";
@@ -194,65 +202,178 @@ async function warmRecording(
   }
 }
 
-async function main() {
-  if (!API_KEY) {
-    throw new Error("RECORD_REPLAY_API_KEY must be set");
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+type RecordingWarmerOptions = {
+  // Warming a recording stops waiting at this time.
+  deadline: number;
+  // After a recording is warmed, keep pinging it until stop() so its processor stays up.
+  keepAlive: boolean;
+};
+
+// Warms recordings as they are added, CONCURRENCY at a time.
+export class RecordingWarmer {
+  private active = 0;
+  private waiting: (() => void)[] = [];
+  private pending = new Set<Promise<void>>();
+  private currentRecordingIds = new Map<string, string>();
+  private keepAliveTimers = new Map<string, NodeJS.Timeout>();
+  private reportedRestarts = new Set<string>();
+  private stopped = false;
+  private outcomes: Outcome[] = [];
+
+  // Processors that shut down or crashed between keepalive pings, as "exampleKey: reason".
+  readonly restarts: string[] = [];
+
+  constructor(private apiKey: string, private options: RecordingWarmerOptions) {}
+
+  // Adding a new recording id for an example that was already added replaces the old one.
+  add(exampleKey: string, recordingId: string) {
+    const previousRecordingId = this.currentRecordingIds.get(exampleKey);
+    if (previousRecordingId === recordingId) {
+      return;
+    }
+    if (previousRecordingId) {
+      this.stopKeepAlive(previousRecordingId);
+    }
+    this.currentRecordingIds.set(exampleKey, recordingId);
+
+    const task = this.warm(exampleKey, recordingId).finally(() => this.pending.delete(task));
+    this.pending.add(task);
   }
 
-  const onlyExamples = process.env.WARM_EXAMPLES
-    ? new Set(process.env.WARM_EXAMPLES.split(",").filter(Boolean))
-    : undefined;
-
-  const recordings = Object.entries(examples)
-    .filter(([exampleKey]) => !SKIPPED_EXAMPLES.has(exampleKey))
-    .filter(([exampleKey]) => !onlyExamples || onlyExamples.has(exampleKey))
-    .map(([exampleKey, example]) => ({ exampleKey, recordingId: example.recording }));
-
-  console.log(
-    `Warming ${recordings.length} recordings via ${MCP_URL} (${CONCURRENCY} at a time, ${
-      DEADLINE_MS / 60_000
-    } minute limit)`
-  );
-
-  const deadline = Date.now() + DEADLINE_MS;
-  const outcomes: Outcome[] = [];
-  const queue = [...recordings];
-
-  async function worker() {
-    while (queue.length > 0) {
-      const { exampleKey, recordingId } = queue.shift()!;
-      const startedAt = Date.now();
-      let outcome: Outcome;
-      try {
-        outcome = await warmRecording(API_KEY!, exampleKey, recordingId, deadline);
-      } catch (error) {
-        outcome = {
-          exampleKey,
-          recordingId,
-          state: "error",
-          elapsedMs: Date.now() - startedAt,
-          detail: error instanceof Error ? error.message : String(error),
-        };
-      }
-      const color = outcome.state === "ready" ? chalk.green : chalk.yellow;
-      console.log(
-        `${color(outcome.state.padEnd(10))} ${(outcome.elapsedMs / 1000)
-          .toFixed(0)
-          .padStart(4)}s  ${outcome.exampleKey} (${outcome.recordingId})${
-          outcome.detail ? `: ${outcome.detail}` : ""
-        }`
-      );
-      outcomes.push(outcome);
+  // Waits for every warm added so far. Returns false if the timeout passes first.
+  async waitForPending(timeoutMs?: number): Promise<boolean> {
+    const all = Promise.all(this.pending).then(() => true);
+    if (timeoutMs === undefined) {
+      return all;
+    }
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<boolean>(resolve => {
+      timer = setTimeout(() => resolve(false), timeoutMs);
+    });
+    try {
+      return await Promise.race([all, timeout]);
+    } finally {
+      clearTimeout(timer);
     }
   }
 
-  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  // Outcomes for the current recording of each example, ignoring replaced recordings.
+  currentOutcomes() {
+    return this.outcomes.filter(
+      outcome => this.currentRecordingIds.get(outcome.exampleKey) === outcome.recordingId
+    );
+  }
 
+  get addedCount() {
+    return this.currentRecordingIds.size;
+  }
+
+  stop() {
+    this.stopped = true;
+    for (const recordingId of [...this.keepAliveTimers.keys()]) {
+      this.stopKeepAlive(recordingId);
+    }
+  }
+
+  private async warm(exampleKey: string, recordingId: string) {
+    while (this.active >= CONCURRENCY) {
+      await new Promise<void>(resolve => this.waiting.push(resolve));
+    }
+    this.active++;
+
+    const startedAt = Date.now();
+    let outcome: Outcome;
+    try {
+      outcome = await warmRecording(this.apiKey, exampleKey, recordingId, this.options.deadline);
+    } catch (error) {
+      outcome = {
+        exampleKey,
+        recordingId,
+        state: "error",
+        elapsedMs: Date.now() - startedAt,
+        detail: errorMessage(error),
+      };
+    } finally {
+      this.active--;
+      this.waiting.shift()?.();
+    }
+
+    const color = outcome.state === "ready" ? chalk.green : chalk.yellow;
+    console.log(
+      `${color(outcome.state.padEnd(10))} ${(outcome.elapsedMs / 1000).toFixed(0).padStart(4)}s  ${
+        outcome.exampleKey
+      } (${outcome.recordingId})${outcome.detail ? `: ${outcome.detail}` : ""}`
+    );
+    this.outcomes.push(outcome);
+
+    // A recording still processing at the deadline gets pinged too, since the tests use it.
+    const keepAlive = outcome.state === "ready" || outcome.state === "timed out";
+    if (
+      this.options.keepAlive &&
+      keepAlive &&
+      !this.stopped &&
+      this.currentRecordingIds.get(exampleKey) === recordingId
+    ) {
+      const warmedAt = Date.now();
+      const timer = setInterval(
+        () => this.ping(exampleKey, recordingId, warmedAt),
+        KEEPALIVE_INTERVAL_MS
+      );
+      timer.unref();
+      this.keepAliveTimers.set(recordingId, timer);
+    }
+  }
+
+  private stopKeepAlive(recordingId: string) {
+    clearInterval(this.keepAliveTimers.get(recordingId));
+    this.keepAliveTimers.delete(recordingId);
+  }
+
+  private async ping(exampleKey: string, recordingId: string, warmedAt: number) {
+    try {
+      const session = new McpSession(this.apiKey);
+      await session.initialize();
+      const result: WarmResult = JSON.parse(
+        await session.callTool("WarmRecording", { recordingId, waitSeconds: 0 })
+      );
+      // A server that replaced an earlier one reports how that one ended on every call. Only a
+      // server that ended after warming is a restart, and it is reported once.
+      const { previousRun } = result;
+      const restartKey = previousRun && `${recordingId}:${previousRun.endedAt}`;
+      if (
+        previousRun &&
+        restartKey &&
+        Date.parse(previousRun.endedAt) > warmedAt &&
+        !this.reportedRestarts.has(restartKey)
+      ) {
+        this.reportedRestarts.add(restartKey);
+        this.restarts.push(`${exampleKey}: ${previousRun.reason}`);
+        console.log(
+          chalk.yellow(
+            `Keepalive: ${exampleKey} (${recordingId}) processor was restarted after ${previousRun.reason}`
+          )
+        );
+      } else if (result.state === "crashed" || result.state === "failed") {
+        console.log(chalk.yellow(`Keepalive: ${exampleKey} (${recordingId}) is ${result.state}`));
+      }
+    } catch (error) {
+      console.log(
+        chalk.yellow(`Keepalive: ${exampleKey} (${recordingId}) failed: ${errorMessage(error)}`)
+      );
+    }
+  }
+}
+
+// Recordings that did not warm up are reported but don't fail anything; the tests that use
+// them still run and show what that means for DevTools.
+export function reportNotWarmed(outcomes: Outcome[]) {
   const notReady = outcomes.filter(outcome => outcome.state !== "ready");
   console.log(`\n${outcomes.length - notReady.length}/${outcomes.length} recordings ready`);
 
-  // Recordings that did not warm up are reported but don't fail this step; the tests that use
-  // them still run and show what that means for DevTools.
   for (const outcome of notReady) {
     if (process.env.GITHUB_ACTIONS) {
       console.log(
@@ -289,7 +410,54 @@ async function main() {
   }
 }
 
-main().catch(error => {
-  console.error(error);
-  process.exit(1);
-});
+export function getWarmApiKey() {
+  if (!API_KEY) {
+    throw new Error("RECORD_REPLAY_API_KEY must be set");
+  }
+  return API_KEY;
+}
+
+async function main() {
+  const apiKey = getWarmApiKey();
+
+  const onlyExamples = process.env.WARM_EXAMPLES
+    ? new Set(process.env.WARM_EXAMPLES.split(",").filter(Boolean))
+    : undefined;
+
+  const recordings = Object.entries(examples)
+    .filter(([exampleKey]) => !SKIPPED_EXAMPLES.has(exampleKey))
+    .filter(([exampleKey]) => !onlyExamples || onlyExamples.has(exampleKey))
+    .map(([exampleKey, example]) => ({ exampleKey, recordingId: example.recording }));
+
+  console.log(
+    `Warming ${recordings.length} recordings via ${MCP_URL} (${CONCURRENCY} at a time, ${
+      DEADLINE_MS / 60_000
+    } minute limit)`
+  );
+
+  const startTime = Date.now();
+  const warmer = new RecordingWarmer(apiKey, {
+    deadline: startTime + DEADLINE_MS,
+    keepAlive: KEEPALIVE_MS > 0,
+  });
+  for (const { exampleKey, recordingId } of recordings) {
+    warmer.add(exampleKey, recordingId);
+  }
+  await warmer.waitForPending();
+
+  reportNotWarmed(warmer.currentOutcomes());
+
+  const keepAliveRemainingMs = startTime + KEEPALIVE_MS - Date.now();
+  if (keepAliveRemainingMs > 0) {
+    console.log(`Keeping recordings warm for ${Math.round(keepAliveRemainingMs / 60_000)} minutes`);
+    await new Promise(resolve => setTimeout(resolve, keepAliveRemainingMs));
+  }
+  warmer.stop();
+}
+
+if (require.main === module) {
+  main().catch(error => {
+    console.error(error);
+    process.exit(1);
+  });
+}

@@ -1,6 +1,7 @@
 /* Copyright 2024 Record Replay Inc. */
 
-import { exec, execSync } from "child_process";
+import { exec, execSync, spawn } from "child_process";
+import { readFileSync } from "fs";
 import http from "http";
 import os from "os";
 import path from "path";
@@ -11,6 +12,12 @@ import size from "lodash/size";
 import { getSecret } from "./aws_secrets";
 import { withExponentialBackoff } from "./exponential-backoff";
 import { ExampleInfo, getStats } from "./get-stats";
+import {
+  RecordingWarmer,
+  SKIPPED_EXAMPLES,
+  getWarmApiKey,
+  reportNotWarmed,
+} from "./warm-processor-recordings";
 
 const CONFIG = {
   // Allow overriding recorder debug output.
@@ -263,19 +270,34 @@ export function prepareTestEnv(CHROME_BINARY_PATH: string | undefined) {
   process.env.DEBUG = "replay:cli";
 }
 
-export function runPlaywrightTests(
+// Like execSync with stdio inherited, but leaves the event loop free so recordings can be
+// warmed while the command runs.
+function execAsync(command: string, options: { cwd: string; env: NodeJS.ProcessEnv }) {
+  return new Promise<void>((resolve, reject) => {
+    const child = spawn(command, { ...options, shell: true, stdio: "inherit" });
+    child.on("error", reject);
+    child.on("exit", (code, signal) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`Command failed (${signal ?? `exit code ${code}`}): ${command}`));
+      }
+    });
+  });
+}
+
+export async function runPlaywrightTests(
   envWrapper: string,
   testRootPath: string,
   nWorkers: number,
   testFiles: string[]
 ) {
-  execSync(
+  await execAsync(
     `${envWrapper} npx playwright test --grep-invert node_ --project=replay-chromium --workers=${nWorkers} --retries=2 ${testFiles.join(
       " "
     )}`,
     {
       cwd: testRootPath,
-      stdio: "inherit",
       env: {
         ...process.env,
         // Replay the tests against prod backend devtools.
@@ -292,8 +314,8 @@ export function runPlaywrightTests(
   );
 }
 
-// The processor-sessions step downloads the re-recorded examples.json from this step.
-// The upload is best effort, so a failure here doesn't fail the controller tests.
+// Publishes the re-recorded examples.json, so the recording ids used by a build can be looked
+// up. The upload is best effort, so a failure here doesn't fail the tests.
 function publishExamplesArtifact(testRootPath: string) {
   try {
     execSync("buildkite-agent artifact upload examples.json", {
@@ -302,6 +324,108 @@ function publishExamplesArtifact(testRootPath: string) {
     });
   } catch (error) {
     console.warn(chalk.yellow(`Failed to upload examples.json artifact: ${error}`));
+  }
+}
+
+const EXAMPLES_POLL_INTERVAL_MS = 5_000;
+// How long the tests wait after SAVE-EXAMPLES for recordings that are still warming.
+const WARM_WAIT_AFTER_SAVE_MS = 5 * 60_000;
+const WARM_DEADLINE_MS = 45 * 60_000;
+
+function examplesUsedByTests(testFiles: string[]) {
+  const tests = new Set(testFiles);
+  return Object.entries(getStats().exampleToTestMap)
+    .filter(([, exampleTests]) => exampleTests.some(testFile => tests.has(testFile)))
+    .map(([exampleKey]) => exampleKey)
+    .filter(exampleKey => !SKIPPED_EXAMPLES.has(exampleKey));
+}
+
+// Warms each example recording as save-examples.ts uploads it, then keeps its processor running
+// until the tests finish. A processor session on a recording without a running processor
+// starts cold, which takes 10-20 seconds and has made tests time out.
+class ProcessorWarmer {
+  private warmer = new RecordingWarmer(getWarmApiKey(), {
+    deadline: Date.now() + WARM_DEADLINE_MS,
+    keepAlive: true,
+  });
+  private examplesPath: string;
+  private exampleKeys: string[];
+  private initialRecordingIds: Record<string, string>;
+  private pollTimer: NodeJS.Timeout | undefined;
+
+  constructor(testRootPath: string, testFiles: string[]) {
+    this.examplesPath = path.join(testRootPath, "examples.json");
+    this.exampleKeys = examplesUsedByTests(testFiles);
+    this.initialRecordingIds = this.readRecordingIds() ?? {};
+  }
+
+  // save-examples.ts rewrites examples.json after each upload, so a changed recording id means
+  // that example has been re-recorded.
+  startWatching() {
+    this.pollTimer = setInterval(() => this.addRecordings(true), EXAMPLES_POLL_INTERVAL_MS);
+  }
+
+  stopWatching() {
+    clearInterval(this.pollTimer);
+  }
+
+  async finishWarming() {
+    // Also warm examples that kept their old recording, so every test starts warm.
+    this.addRecordings(false);
+    console.log(`Waiting for ${this.warmer.addedCount} recordings to finish warming`);
+    const finished = await this.warmer.waitForPending(WARM_WAIT_AFTER_SAVE_MS);
+    if (!finished) {
+      console.warn(
+        chalk.yellow(
+          `Some recordings were still warming after ${
+            WARM_WAIT_AFTER_SAVE_MS / 60_000
+          } minutes; starting the tests anyway`
+        )
+      );
+    }
+    reportNotWarmed(this.warmer.currentOutcomes());
+  }
+
+  stop() {
+    this.warmer.stop();
+    const { restarts } = this.warmer;
+    if (restarts.length) {
+      console.warn(
+        chalk.yellow(
+          `${restarts.length} processors restarted during the tests:\n ${restarts.join("\n ")}`
+        )
+      );
+    }
+  }
+
+  private addRecordings(onlyReRecorded: boolean) {
+    const recordingIds = this.readRecordingIds();
+    if (!recordingIds) {
+      return;
+    }
+    for (const exampleKey of this.exampleKeys) {
+      const recordingId = recordingIds[exampleKey];
+      if (
+        recordingId &&
+        (!onlyReRecorded || recordingId !== this.initialRecordingIds[exampleKey])
+      ) {
+        this.warmer.add(exampleKey, recordingId);
+      }
+    }
+  }
+
+  private readRecordingIds(): Record<string, string> | undefined {
+    try {
+      const examples: Record<string, { recording: string }> = JSON.parse(
+        readFileSync(this.examplesPath, "utf8")
+      );
+      return Object.fromEntries(
+        Object.entries(examples).map(([exampleKey, example]) => [exampleKey, example.recording])
+      );
+    } catch {
+      // save-examples.ts may be partway through writing the file; the next poll reads it again.
+      return undefined;
+    }
   }
 }
 
@@ -319,6 +443,10 @@ export default async function run_fe_tests(
 
   const envWrapper = getEnvWrapper(runInCI);
   const TestRootPath = getTestRootPath();
+  // CI runs the tests against processor sessions. E2E_CONTROLLER_SESSIONS=1 switches back to
+  // controller sessions.
+  const useProcessorSessions = runInCI && !process.env.E2E_CONTROLLER_SESSIONS;
+  console.log(`Running tests with ${useProcessorSessions ? "processor" : "controller"} sessions`);
 
   prepareTestEnv(CHROME_BINARY_PATH);
 
@@ -360,6 +488,8 @@ export default async function run_fe_tests(
     const { exampleFiles, testFiles } = gatherChromiumExamplesAndTests();
     console.timeEnd("GATHER-EXAMPLES time");
 
+    const warmer = useProcessorSessions ? new ProcessorWarmer(TestRootPath, testFiles) : undefined;
+
     console.group("SAVE-EXAMPLES");
     console.time("SAVE-EXAMPLES time");
     {
@@ -368,20 +498,24 @@ export default async function run_fe_tests(
         "scripts/save-examples.ts"
       )} --runtime=chromium --target=browser ${examplesCfg}`;
 
-      await withExponentialBackoff(
-        async () =>
-          execSync(saveExamplesCmd, {
-            cwd: TestRootPath,
-            stdio: "inherit",
-            env: {
-              ...process.env,
-              // Run the tests against the local dev server.
-              PLAYWRIGHT_TEST_BASE_URL: "http://localhost:3000",
-            },
-          }),
-        1000,
-        3
-      );
+      warmer?.startWatching();
+      try {
+        await withExponentialBackoff(
+          () =>
+            execAsync(saveExamplesCmd, {
+              cwd: TestRootPath,
+              env: {
+                ...process.env,
+                // Run the tests against the local dev server.
+                PLAYWRIGHT_TEST_BASE_URL: "http://localhost:3000",
+              },
+            }),
+          1000,
+          3
+        );
+      } finally {
+        warmer?.stopWatching();
+      }
 
       // Without the wait, the next xvfb-run command can fail.
       execSync("sleep 5");
@@ -393,9 +527,25 @@ export default async function run_fe_tests(
     console.timeEnd("SAVE-EXAMPLES time");
     console.groupEnd();
 
+    if (warmer) {
+      console.group("WARM-RECORDINGS");
+      console.time("WARM-RECORDINGS time");
+      await warmer.finishWarming();
+      console.timeEnd("WARM-RECORDINGS time");
+      console.groupEnd();
+    }
+
+    if (useProcessorSessions) {
+      process.env.E2E_PROCESSOR_SESSIONS = "1";
+    }
+
     console.group("TESTS");
     console.time("TESTS time");
-    runPlaywrightTests(envWrapper, TestRootPath, nWorkers, testFiles);
+    try {
+      await runPlaywrightTests(envWrapper, TestRootPath, nWorkers, testFiles);
+    } finally {
+      warmer?.stop();
+    }
     console.timeEnd("TESTS time");
     console.groupEnd();
     // Make sure the web server shuts down.
