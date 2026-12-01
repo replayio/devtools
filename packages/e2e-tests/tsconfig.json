@@ -6,7 +6,7 @@
     "downlevelIteration": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
-    "types": ["cypress", "node"],
+    "types": ["node"],
     "paths": {
       "@devtools-repo/playwright-recorder": ["../playwright-recorder/src/index.ts"],
     }
