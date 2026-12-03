@@ -1,11 +1,11 @@
 import { MouseEvent, UIEvent, useContext, useEffect, useRef } from "react";
-import { ContextMenuItem, assertMouseEvent, useContextMenu } from "use-context-menu";
 
 import {
   highlightNode,
   selectNode,
   unhighlightNode,
 } from "devtools/client/inspector/markup/actions/markup";
+import { ContextMenuItem, isMouseEvent, useContextMenu } from "replay-next/components/context-menu";
 import { SupportContext } from "replay-next/components/errors/SupportContext";
 import Icon from "replay-next/components/Icon";
 import { createTypeDataForVisualComment } from "replay-next/components/sources/utils/comments";
@@ -100,7 +100,7 @@ export default function useVideoContextMenu() {
       dispatch(stopPlayback());
     }
 
-    if (assertMouseEvent(event)) {
+    if (isMouseEvent(event)) {
       // Data needed for adding a comment:
       mouseEventDataRef.current.pageX = event.pageX;
       mouseEventDataRef.current.pageY = event.pageY;

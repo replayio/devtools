@@ -1,5 +1,4 @@
 import { useContext } from "react";
-import { ContextMenuDivider, ContextMenuItem, useContextMenu } from "use-context-menu";
 
 import { closeTab, closeTabs } from "devtools/client/debugger/src/actions/tabs";
 import {
@@ -8,6 +7,11 @@ import {
 } from "devtools/client/debugger/src/actions/ui";
 import { Tab, getContext, getTabs } from "devtools/client/debugger/src/selectors";
 import { getRawSourceURL } from "devtools/client/debugger/src/utils/source";
+import {
+  ContextMenuDivider,
+  ContextMenuItem,
+  useContextMenu,
+} from "replay-next/components/context-menu";
 import { copyToClipboard as copyTextToClipboard } from "replay-next/components/sources/utils/clipboard";
 import { useSourcesById } from "replay-next/src/suspense/SourcesCache";
 import { ReplayClientContext } from "shared/client/ReplayClientContext";

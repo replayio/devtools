@@ -1,7 +1,11 @@
 import { useContext } from "react";
-import { ContextMenuDivider, ContextMenuItem, useContextMenu } from "use-context-menu";
 
 import type { PauseFrame } from "devtools/client/debugger/src/reducers/pause";
+import {
+  ContextMenuDivider,
+  ContextMenuItem,
+  useContextMenu,
+} from "replay-next/components/context-menu";
 import Icon from "replay-next/components/Icon";
 import { copyToClipboard } from "replay-next/components/sources/utils/clipboard";
 import { getPointAndTimeForPauseId } from "replay-next/src/suspense/PauseCache";

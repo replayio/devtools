@@ -1,6 +1,9 @@
-import { ContextMenuDivider, ContextMenuItem, useContextMenu } from "use-context-menu";
-
 import { RecordedEvent } from "protocol/RecordedEventsCache";
+import {
+  ContextMenuDivider,
+  ContextMenuItem,
+  useContextMenu,
+} from "replay-next/components/context-menu";
 import Icon from "replay-next/components/Icon";
 import { copyToClipboard as copyTextToClipboard } from "replay-next/components/sources/utils/clipboard";
 import { requestFocusWindow } from "ui/actions/timeline";

@@ -1,11 +1,11 @@
 import { UIEvent, useContext, useState } from "react";
+
 import {
   ContextMenuDivider,
   ContextMenuItem,
-  assertMouseEvent,
+  isMouseEvent,
   useContextMenu,
-} from "use-context-menu";
-
+} from "replay-next/components/context-menu";
 import Icon from "replay-next/components/Icon";
 import { copyToClipboard } from "replay-next/components/sources/utils/clipboard";
 import { createTypeDataForVisualComment } from "replay-next/components/sources/utils/comments";
@@ -39,7 +39,7 @@ export default function useTimelineContextMenu() {
     const timeline = event.currentTarget as HTMLDivElement;
     const rect = timeline.getBoundingClientRect();
 
-    if (assertMouseEvent(event)) {
+    if (isMouseEvent(event)) {
       setRelativePosition((event.pageX - rect.left) / rect.width);
     }
   };

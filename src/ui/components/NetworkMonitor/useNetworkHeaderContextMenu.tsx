@@ -1,5 +1,4 @@
-import { ContextMenuItem, useContextMenu } from "use-context-menu";
-
+import { ContextMenuItem, useContextMenu } from "replay-next/components/context-menu";
 import Icon from "replay-next/components/Icon";
 import {
   ColumnName,
