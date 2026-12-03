@@ -8,8 +8,8 @@
     "buildId": "linux-chromium-20261130-7eb376bb8d86-526245940087"
   },
   "logpoints-01": {
-    "recording": "146566f6-7ac6-44d6-8cf6-37b1875fcc5f",
-    "buildId": "linux-chromium-20261021-8febdce13963-9c1a8933f184",
+    "recording": "44cee9f9-041a-423c-8eb6-4486e17d40d9",
+    "buildId": "linux-chromium-20261203-17f5558cd02b-279d661c733f",
     "requiresManualUpdate": true
   },
   "cra/dist/index.html": {
