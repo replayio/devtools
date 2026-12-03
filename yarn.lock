@@ -17884,6 +17884,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"use-context-menu@patch:use-context-menu@npm:0.4.13#.yarn/patches/use-context-menu-npm-0.4.13-eaa6e041f9.patch::locator=recordreplay-devtools%40workspace%3A.":
+  version: 0.4.13
+  resolution: "use-context-menu@patch:use-context-menu@npm%3A0.4.13#.yarn/patches/use-context-menu-npm-0.4.13-eaa6e041f9.patch::version=0.4.13&hash=ad3d9a&locator=recordreplay-devtools%40workspace%3A."
+  peerDependencies:
+    react: ^16.14.0 || ^17 || ^18
+    react-dom: ^16.14.0 || ^17 || ^18
+  checksum: fea002597c36df384a4e6f56530cef4fdf9a27526e8174b392a5bb3ce72fea9238ee895adaaaf961a1d4fb0a83b73c4fabde0d2c2559a465721736b13d40031a
+  languageName: node
+  linkType: hard
+
 "use-isomorphic-layout-effect@npm:^1.1.1":
   version: 1.1.2
   resolution: "use-isomorphic-layout-effect@npm:1.1.2"

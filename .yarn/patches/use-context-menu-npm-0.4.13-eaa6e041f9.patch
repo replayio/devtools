@@ -1,0 +1,118 @@
+diff --git a/dist/use-context-menu.cjs.js b/dist/use-context-menu.cjs.js
+index 010dc34e08ec7c4c17fa29dae85f09ea417aeb0e..6c9b5af345c2aeabda2533799cd3a174ef0b24b8 100644
+--- a/dist/use-context-menu.cjs.js
++++ b/dist/use-context-menu.cjs.js
+@@ -13,7 +13,7 @@ const ContextMenuContext = /*#__PURE__*/react.createContext({
+ });
+ 
+ // Closes a modal dialog if the user clicks outside of it or types "Escape"
+-function useModalDismissSignal(modalRef, dismissCallback, dismissOnClickOutside = true) {
++function useModalDismissSignal(modalRef, dismissCallback, dismissOnClickOutside = true, trigger = null) {
+   react.useEffect(() => {
+     const element = modalRef.current;
+     if (element === null) {
+@@ -36,6 +36,14 @@ function useModalDismissSignal(modalRef, dismissCallback, dismissOnClickOutside
+         dismissCallback();
+       }
+     };
++    // The menu is positioned where its trigger was when it opened, so it only
++    // needs to close when a scroll moves that trigger. A scroll elsewhere, such
++    // as inside the menu or in an unrelated panel, leaves it where it belongs.
++    const handleScrollEvent = event => {
++      if (trigger == null || !trigger.isConnected || event.target.contains(trigger)) {
++        dismissCallback();
++      }
++    };
+     let ownerDocument = null;
+ 
+     // Delay until after the current call stack is empty,
+@@ -52,7 +60,7 @@ function useModalDismissSignal(modalRef, dismissCallback, dismissOnClickOutside
+         ownerDocument.addEventListener("click", handleMouseEvent, true);
+         ownerDocument.addEventListener("contextmenu", handleMouseEvent, true);
+         ownerDocument.addEventListener("mousedown", handleMouseEvent, true);
+-        ownerDocument.addEventListener("scroll", dismissCallback, true);
++        ownerDocument.addEventListener("scroll", handleScrollEvent, true);
+       }
+     }, 0);
+     return () => {
+@@ -64,10 +72,10 @@ function useModalDismissSignal(modalRef, dismissCallback, dismissOnClickOutside
+         ownerDocument.removeEventListener("click", handleMouseEvent, true);
+         ownerDocument.removeEventListener("contextmenu", handleMouseEvent, true);
+         ownerDocument.removeEventListener("mousedown", handleMouseEvent, true);
+-        ownerDocument.removeEventListener("scroll", dismissCallback, true);
++        ownerDocument.removeEventListener("scroll", handleScrollEvent, true);
+       }
+     };
+-  }, [modalRef, dismissCallback, dismissOnClickOutside]);
++  }, [modalRef, dismissCallback, dismissOnClickOutside, trigger]);
+ }
+ 
+ function classNames(...classes) {
+@@ -99,7 +107,7 @@ function ContextMenu({
+     x: 0,
+     y: 0
+   });
+-  useModalDismissSignal(ref, hide, true);
++  useModalDismissSignal(ref, hide, true, contextMenuEvent?.target ?? null);
+ 
+   // Optimally position the popup within the viewport
+   react.useLayoutEffect(() => {
+diff --git a/dist/use-context-menu.esm.js b/dist/use-context-menu.esm.js
+index e126ef3c3f84b694fefbfcbfab19896238cfbc41..ee069cfb6ba08a092bfa7d7f2a388d3ab35ba0f0 100644
+--- a/dist/use-context-menu.esm.js
++++ b/dist/use-context-menu.esm.js
+@@ -9,7 +9,7 @@ const ContextMenuContext = /*#__PURE__*/createContext({
+ });
+ 
+ // Closes a modal dialog if the user clicks outside of it or types "Escape"
+-function useModalDismissSignal(modalRef, dismissCallback, dismissOnClickOutside = true) {
++function useModalDismissSignal(modalRef, dismissCallback, dismissOnClickOutside = true, trigger = null) {
+   useEffect(() => {
+     const element = modalRef.current;
+     if (element === null) {
+@@ -32,6 +32,14 @@ function useModalDismissSignal(modalRef, dismissCallback, dismissOnClickOutside
+         dismissCallback();
+       }
+     };
++    // The menu is positioned where its trigger was when it opened, so it only
++    // needs to close when a scroll moves that trigger. A scroll elsewhere, such
++    // as inside the menu or in an unrelated panel, leaves it where it belongs.
++    const handleScrollEvent = event => {
++      if (trigger == null || !trigger.isConnected || event.target.contains(trigger)) {
++        dismissCallback();
++      }
++    };
+     let ownerDocument = null;
+ 
+     // Delay until after the current call stack is empty,
+@@ -48,7 +56,7 @@ function useModalDismissSignal(modalRef, dismissCallback, dismissOnClickOutside
+         ownerDocument.addEventListener("click", handleMouseEvent, true);
+         ownerDocument.addEventListener("contextmenu", handleMouseEvent, true);
+         ownerDocument.addEventListener("mousedown", handleMouseEvent, true);
+-        ownerDocument.addEventListener("scroll", dismissCallback, true);
++        ownerDocument.addEventListener("scroll", handleScrollEvent, true);
+       }
+     }, 0);
+     return () => {
+@@ -60,10 +68,10 @@ function useModalDismissSignal(modalRef, dismissCallback, dismissOnClickOutside
+         ownerDocument.removeEventListener("click", handleMouseEvent, true);
+         ownerDocument.removeEventListener("contextmenu", handleMouseEvent, true);
+         ownerDocument.removeEventListener("mousedown", handleMouseEvent, true);
+-        ownerDocument.removeEventListener("scroll", dismissCallback, true);
++        ownerDocument.removeEventListener("scroll", handleScrollEvent, true);
+       }
+     };
+-  }, [modalRef, dismissCallback, dismissOnClickOutside]);
++  }, [modalRef, dismissCallback, dismissOnClickOutside, trigger]);
+ }
+ 
+ function classNames(...classes) {
+@@ -95,7 +103,7 @@ function ContextMenu({
+     x: 0,
+     y: 0
+   });
+-  useModalDismissSignal(ref, hide, true);
++  useModalDismissSignal(ref, hide, true, contextMenuEvent?.target ?? null);
+ 
+   // Optimally position the popup within the viewport
+   useLayoutEffect(() => {
