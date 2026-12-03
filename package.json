@@ -223,7 +223,8 @@
     "react-is": "0.0.0-experimental-98ce535f-20260226",
     "ts-invariant": "0.10.3",
     "typescript": "5.9.3",
-    "react-json-view@1.21.3": "patch:react-json-view@npm:1.21.3#.yarn/patches/react-json-view-npm-1.21.3-7827bb54c4.patch"
+    "react-json-view@1.21.3": "patch:react-json-view@npm:1.21.3#.yarn/patches/react-json-view-npm-1.21.3-7827bb54c4.patch",
+    "use-context-menu@0.4.13": "patch:use-context-menu@npm:0.4.13#.yarn/patches/use-context-menu-npm-0.4.13-eaa6e041f9.patch"
   },
   "importSort": {
     ".js, .jsx, .ts, .tsx": {
