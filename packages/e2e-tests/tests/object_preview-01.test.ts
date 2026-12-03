@@ -8,8 +8,8 @@ import {
   verifyConsoleMessageObjectContents,
   warpToMessage,
 } from "../helpers/console-panel";
-import { toggleExpandable } from "../helpers/utils";
-import test from "../testFixture";
+import { getGetterValue } from "../helpers/object-inspector";
+import test, { expect } from "../testFixture";
 
 test.use({ exampleKey: "doc_rr_objects.html" });
 
@@ -48,18 +48,8 @@ test(`object_preview-01: expressions in the console after time warping`, async (
   await verifyConsoleMessage(page, "Symbol(symbol)");
   await verifyConsoleMessage(page, `{Symbol(): 42, Symbol(symbol): Symbol()}`);
 
-  const objectInspector = (await findConsoleMessage(page, "{_foo: C{…}, foo: ƒget foo()}")).locator(
-    '[data-test-name="LogContents"]'
-  );
-  await toggleExpandable(page, { scope: objectInspector, targetState: "open" });
-  await objectInspector
-    .locator(
-      '[data-test-name="GetterRenderer"]:has-text("foo") [data-test-name="GetterRenderer-LoadValueButton"]'
-    )
-    .click();
-  await objectInspector
-    .locator('[data-test-name="GetterRenderer"]:has-text("foo: C{…}")')
-    .waitFor();
+  const message = await findConsoleMessage(page, "{_foo: C{…}, foo: ƒget foo()}");
+  expect(await getGetterValue(message, "foo")).toBe("C{…}");
 
   await warpToMessage(page, "Done");
 
