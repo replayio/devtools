@@ -16,7 +16,7 @@ import {
   openReactDevtoolsPanel,
   verifyInspectedPropertyValue,
 } from "../helpers/new-react-devtools-panel";
-import { getGetterValue } from "../helpers/object-inspector";
+import { getPropertyValue } from "../helpers/object-inspector";
 import { clickScreenshot, hoverScreenshot } from "../helpers/screenshot";
 import { waitFor } from "../helpers/utils";
 import test, { expect } from "../testFixture";
@@ -69,11 +69,10 @@ test("react_devtools-01: Basic RDT behavior", async ({
   // and hovering over the translated DOM node coordinates.
   await executeTerminalExpression(page, "document.querySelector('li').getBoundingClientRect()");
   const message = await findConsoleMessage(page, "DOMRect");
-  // These show up as getters in Chromium, not properties
-  const left = +(await getGetterValue(message, "left"));
-  const right = +(await getGetterValue(message, "right"));
-  const top = +(await getGetterValue(message, "top"));
-  const bottom = +(await getGetterValue(message, "bottom"));
+  const left = +(await getPropertyValue(message, "left"));
+  const right = +(await getPropertyValue(message, "right"));
+  const top = +(await getPropertyValue(message, "top"));
+  const bottom = +(await getPropertyValue(message, "bottom"));
 
   await openElementsPanel(page);
   const { x, y } = await findElementCoordinates(page, "<li>");
