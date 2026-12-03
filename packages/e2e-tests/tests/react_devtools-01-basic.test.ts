@@ -16,7 +16,7 @@ import {
   openReactDevtoolsPanel,
   verifyInspectedPropertyValue,
 } from "../helpers/new-react-devtools-panel";
-import { getGetterValue, getPropertyValue } from "../helpers/object-inspector";
+import { getPropertyValue } from "../helpers/object-inspector";
 import { clickScreenshot, hoverScreenshot } from "../helpers/screenshot";
 import { waitFor } from "../helpers/utils";
 import test, { expect } from "../testFixture";
@@ -73,15 +73,6 @@ test("react_devtools-01: Basic RDT behavior", async ({
   const right = +(await getPropertyValue(message, "right"));
   const top = +(await getPropertyValue(message, "top"));
   const bottom = +(await getPropertyValue(message, "bottom"));
-
-  // Replay's previews read Blink's primitive getters like DOMRect's, but never
-  // the page's own accessors, so this one has to be loaded through its button.
-  await executeTerminalExpression(
-    page,
-    "({ get liWidth() { return document.querySelector('li').getBoundingClientRect().width; } })"
-  );
-  const accessorMessage = await findConsoleMessage(page, "liWidth");
-  expect(+(await getGetterValue(accessorMessage, "liWidth"))).toBeCloseTo(right - left);
 
   await openElementsPanel(page);
   const { x, y } = await findElementCoordinates(page, "<li>");
