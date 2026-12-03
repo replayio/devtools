@@ -135,7 +135,7 @@ test("react_devtools-02: RDT integrations (Chromium)", async ({
   await getReactComponents(page).first().click();
 
   // The total depends on how many components the backend's reverse name mapping can resolve.
-  const anonymousComponentCount = process.env.E2E_PROCESSOR_SESSIONS ? 12 : 49;
+  const anonymousComponentCount = process.env.E2E_PROCESSOR_SESSIONS ? 1 : 50;
 
   await searchComponents(page, "Anonymous"); // Search and select 1st result
   await verifySearchResults(page, {

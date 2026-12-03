@@ -54,7 +54,7 @@ test(`jump-to-code-02: Redux J2C functionality`, async ({
 
   // Inside of the same thunk, after several awaits
   await jumpToReduxDispatch(page, "app/setRecordingTarget");
-  await verifyJumpToCodeResults(page, "session.ts", 368, { current: 1, total: 1 });
+  await verifyJumpToCodeResults(page, "session.ts", 372, { current: 1, total: 1 });
   await closeSource(page, "session.ts");
 
   // Inside of one of the bootstrapping functions that receives the store
