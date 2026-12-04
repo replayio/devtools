@@ -21,19 +21,15 @@ export async function getGetterValue(objectInspector: Locator, propertyName: str
   const expander = objectInspector.locator('[data-test-name="Expandable"]').first();
   const state = await expander.getAttribute("data-test-state");
   if (state === "closed") {
-    expander.click();
+    await expander.click();
   }
 
   const property = objectInspector.locator(
     `[data-test-name="ExpandableChildren"] [data-test-name="GetterRenderer"]:has([data-test-name="GetterRenderer-Name"]:text-is("${propertyName}"))`
   );
   await property.waitFor();
-  const getterButton = property.locator('[data-test-name="GetterRenderer-LoadValueButton"]');
-
-  if (await getterButton.isVisible({ timeout: 250 })) {
-    await getterButton.click();
-  }
-  const propertyValue = property.locator('[data-test-name="ClientValue"]');
+  await property.locator('[data-test-name="GetterRenderer-LoadValueButton"]').click();
+  const propertyValue = property.locator('[data-test-name="GetterRenderer-Value"]');
   return await propertyValue.innerText();
 }
 
