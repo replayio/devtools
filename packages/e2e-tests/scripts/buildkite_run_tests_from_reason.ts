@@ -13,14 +13,7 @@ import {
   fetchRuntimeBuildIdFromChromiumBuildNumber,
 } from "./detect_and_record_build_reason";
 
-type TestRunner = (chromeBinaryPath: string) => Promise<void>;
-
-async function run_fe_tests_from_build_id(
-  os: string,
-  arch: string,
-  runtimeBuildId: string,
-  runTests: TestRunner
-) {
+async function run_fe_tests_from_build_id(os: string, arch: string, runtimeBuildId: string) {
   console.group("BUILD PREP");
   console.time("BUILD PREP");
   process.env.RUNTIME_BUILD_ID = runtimeBuildId;
@@ -28,7 +21,7 @@ async function run_fe_tests_from_build_id(
   console.timeEnd("BUILD PREP");
   console.groupEnd();
 
-  await runTests(CHROME_BINARY_PATH);
+  await run_fe_tests(CHROME_BINARY_PATH);
 }
 
 function buildUrl(pipelineSlug: string, buildNumber: string | number) {
@@ -42,11 +35,7 @@ function describeReason(markdownMessage: string, rebuild?: boolean) {
   });
 }
 
-export async function build_from_reason(
-  os: string,
-  arch: string,
-  runTests: TestRunner = run_fe_tests
-) {
+export async function build_from_reason(os: string, arch: string) {
   const buildReason = await detectAndRecordBuildReason();
 
   if (!process.env.BUILDKITE_TOKEN) {
@@ -59,7 +48,7 @@ export async function build_from_reason(
         `Testing against chromium buildid ${buildReason.chromiumBuildId}`,
         buildReason.rebuild ?? false
       );
-      await run_fe_tests_from_build_id(os, arch, buildReason.chromiumBuildId, runTests);
+      await run_fe_tests_from_build_id(os, arch, buildReason.chromiumBuildId);
       break;
     }
     case "chromium-build-number": {
@@ -75,7 +64,7 @@ export async function build_from_reason(
         arch,
         buildReason.buildNumber
       );
-      await run_fe_tests_from_build_id(os, arch, runtimeBuildId, runTests);
+      await run_fe_tests_from_build_id(os, arch, runtimeBuildId);
       break;
     }
     case "chromium-branch": {
@@ -95,7 +84,7 @@ export async function build_from_reason(
         buildReason.rebuild ?? false
       );
       const runtimeBuildId = await fetchRuntimeBuildIdFromChromiumBuildId(os, arch, buildId);
-      await run_fe_tests_from_build_id(os, arch, runtimeBuildId, runTests);
+      await run_fe_tests_from_build_id(os, arch, runtimeBuildId);
       break;
     }
     case "triggered": {
@@ -111,7 +100,7 @@ export async function build_from_reason(
         arch,
         buildReason.buildId
       );
-      await run_fe_tests_from_build_id(os, arch, runtimeBuildId, runTests);
+      await run_fe_tests_from_build_id(os, arch, runtimeBuildId);
       break;
     }
     default:
