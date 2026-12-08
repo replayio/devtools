@@ -17,7 +17,6 @@ import config from "../config";
 import examplesJson from "../examples.json";
 import { TestRecordingIntersectionValue } from "../helpers";
 import { getStats } from "./get-stats";
-import { loadRecording } from "./loadRecording";
 import { recordNodeExample } from "./record-node";
 
 import {
@@ -349,21 +348,10 @@ async function waitUntilMessage(
     }
 
     const updatedExamples = Object.keys(exampleToNewRecordingId);
-    const newRecordingIds = Object.values(exampleToNewRecordingId);
 
-    console.log(
-      `${newRecordingIds.length} new recordings have been saved. Loading each recording to ensure it has been pre-processed.`
-    );
+    console.log(`${updatedExamples.length} new recordings have been saved.`);
 
     const { exampleToTestMap } = getStats();
-
-    for (const recordingId of newRecordingIds) {
-      try {
-        await loadRecording(recordingId);
-      } catch (e: any) {
-        console.error(`Ignored error during processing: ${e?.stack || e}`);
-      }
-    }
 
     console.log("The following tests have been impacted by this change:");
     console.table(

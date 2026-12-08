@@ -5,7 +5,6 @@ import exampleRecordings from "./examples.json";
 import { TestRecordingKey } from "./helpers";
 import { TestUser } from "./helpers/authentication";
 import { resetTestUser } from "./helpers/utils";
-import { loadRecording } from "./scripts/loadRecording";
 
 type TestIsolatedRecordingFixture = {
   exampleKey: TestRecordingKey;
@@ -31,12 +30,6 @@ const testWithCloneRecording = base.extend<TestIsolatedRecordingFixture>({
 
     let recordingId = exampleRecordings[exampleKey]?.recording;
     try {
-      try {
-        await loadRecording(recordingId);
-      } catch (e) {
-        console.warn("Error processing recording; ignoring.");
-      }
-
       // Start coverage.
       await page.coverage.startJSCoverage({
         resetOnNavigation: false,
