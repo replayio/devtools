@@ -220,7 +220,9 @@ export function createSocket(recordingId: string): UIThunkAction {
         experimentalSettings.useEndToEndTestOperators = true;
       }
 
-      if (!recording.isProcessed) {
+      // Processor sessions don't use the controller's processed recording data,
+      // so there's no need to process the recording first.
+      if (!recording.isProcessed && !experimentalSettings.useProcessorController) {
         dispatch(actions.setProcessing(true));
 
         function onProcessingProgress(progress: processRecordingProgress) {
