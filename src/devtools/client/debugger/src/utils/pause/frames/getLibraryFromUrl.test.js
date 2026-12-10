@@ -151,4 +151,18 @@ describe("getLibraryFromUrl", () => {
       expect(getLibraryFromUrl(frame, callstack)).toEqual("Angular");
     });
   });
+
+  describe("When the frame is in a wasm module", () => {
+    it("should not return a library named by the module", () => {
+      const frame = makeMockFrameWithURL("wasm://wasm/jquery-1a2b3c4d");
+      expect(getLibraryFromUrl(frame)).toBeNull();
+    });
+
+    it("should not use the module as context for another frame", () => {
+      const frame = makeMockFrameWithURL("/node_modules/zone/zone.js");
+      const callstack = [frame, makeMockFrameWithURL("wasm://wasm/angular-1a2b3c4d")];
+
+      expect(getLibraryFromUrl(frame, callstack)).toEqual(null);
+    });
+  });
 });

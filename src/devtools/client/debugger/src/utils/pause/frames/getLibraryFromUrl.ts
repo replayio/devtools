@@ -125,10 +125,20 @@ const libraryMap = [
   },
 ];
 
+function isWasmUrl(url: string) {
+  return url.startsWith("wasm:");
+}
+
 export function getLibraryFromUrl(frame: PauseFrame, callStack: PauseFrame[] = []) {
   // @TODO each of these fns calls getFrameUrl, just call it once
   // (assuming there's not more complex logic to identify a lib)
   const frameUrl = getFrameUrl(frame);
+
+  // Wasm module names are chosen by their authors, so a module named after a library
+  // doesn't mean the frame belongs to it.
+  if (isWasmUrl(frameUrl)) {
+    return null;
+  }
 
   // Let's first check if the frame match a defined pattern.
   let match = libraryMap.find(o => o.pattern.test(frameUrl));
@@ -146,7 +156,7 @@ export function getLibraryFromUrl(frame: PauseFrame, callStack: PauseFrame[] = [
   if (match) {
     const contextMatch = callStack.some(f => {
       const url = getFrameUrl(f);
-      if (!url) {
+      if (!url || isWasmUrl(url)) {
         return false;
       }
 
