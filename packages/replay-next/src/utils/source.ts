@@ -55,6 +55,10 @@ export function getSourceFileName(source: Source, appendIndex: boolean = false):
   return fileName;
 }
 
+export function isWasmUrl(url: string | null | undefined): boolean {
+  return !!url?.startsWith("wasm:");
+}
+
 export function getSourceFileNameFromUrl(url: string): string | null {
   let fileName = url.split("/")?.pop();
   if (fileName == "") {

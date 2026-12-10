@@ -3,6 +3,7 @@
  * file, You can obtain one at <http://mozilla.org/MPL/2.0/>. */
 
 import type { PauseFrame } from "devtools/client/debugger/src/reducers/pause";
+import { isWasmUrl } from "replay-next/src/utils/source";
 
 import { getFrameUrl } from "./getFrameUrl";
 
@@ -124,10 +125,6 @@ const libraryMap = [
     pattern: /plugin_core|(shared\/core)|(shared\/page)|shared_core/,
   },
 ];
-
-function isWasmUrl(url: string) {
-  return url.startsWith("wasm:");
-}
 
 export function getLibraryFromUrl(frame: PauseFrame, callStack: PauseFrame[] = []) {
   // @TODO each of these fns calls getFrameUrl, just call it once
