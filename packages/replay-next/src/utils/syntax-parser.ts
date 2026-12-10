@@ -6,7 +6,7 @@ import {
   typescriptLanguage,
 } from "@codemirror/lang-javascript";
 import { jsonLanguage } from "@codemirror/lang-json";
-import { LRLanguage, ensureSyntaxTree } from "@codemirror/language";
+import { Language, ensureSyntaxTree } from "@codemirror/language";
 import { EditorState, Text } from "@codemirror/state";
 import { classHighlighter, highlightTree } from "@lezer/highlight";
 import { ContentType } from "@replayio/protocol";
@@ -24,11 +24,15 @@ export type ParsedToken = {
 
 export type IncrementalParser = ReturnType<typeof createIncrementalParser>;
 
-export function createIncrementalParser(fileName: string | null, contentType?: ContentType | null) {
-  const language = inferLanguage(fileName, contentType);
+export function createIncrementalParser(
+  fileName: string | null,
+  contentType?: ContentType | null,
+  url?: string | null
+) {
+  const language = inferLanguage(fileName, contentType, url);
   let state = EditorState.create({
     doc: "",
-    extensions: [language.extension],
+    extensions: language ? [language.extension] : [],
   });
   let parsedLines = 0;
 
@@ -42,25 +46,29 @@ export function createIncrementalParser(fileName: string | null, contentType?: C
       },
     }).state;
 
-    const tree = ensureSyntaxTree(state, state.doc.length, MAX_TIME);
-    if (!tree) {
-      return [];
-    }
-
     let currentIndex = state.doc.line(parsedLines + 1).from;
     const parsedTokens: ParsedToken[][] = [];
-    highlightTree(
-      tree,
-      classHighlighter,
-      (from, to, classes) => {
-        if (from > currentIndex) {
-          addSection(state.doc, parsedTokens, parsedLines, currentIndex, from);
-        }
-        addSection(state.doc, parsedTokens, parsedLines, from, to, classes);
-        currentIndex = to;
-      },
-      currentIndex
-    );
+
+    // Without a language every line becomes a single untyped token.
+    if (language) {
+      const tree = ensureSyntaxTree(state, state.doc.length, MAX_TIME);
+      if (!tree) {
+        return [];
+      }
+
+      highlightTree(
+        tree,
+        classHighlighter,
+        (from, to, classes) => {
+          if (from > currentIndex) {
+            addSection(state.doc, parsedTokens, parsedLines, currentIndex, from);
+          }
+          addSection(state.doc, parsedTokens, parsedLines, from, to, classes);
+          currentIndex = to;
+        },
+        currentIndex
+      );
+    }
     if (currentIndex < state.doc.length) {
       addSection(state.doc, parsedTokens, parsedLines, currentIndex, state.doc.length);
     }
@@ -105,7 +113,26 @@ function addSection(
   }
 }
 
-function inferLanguage(fileName: string | null, contentType?: ContentType | null) {
+// WebAssembly sources are WAT text. Highlighting for them is plain text for now. A WAT
+// grammar (for example the `wast` mode from @codemirror/legacy-modes) can be returned here.
+const wasmLanguage: Language | null = null;
+
+// Wasm modules use the "text/wasm" content type, which @replayio/protocol doesn't list yet.
+function isWasmSource(contentType?: string | null, url?: string | null) {
+  return contentType === "text/wasm" || !!url?.startsWith("wasm:");
+}
+
+// A null language means the source is shown as plain text.
+function inferLanguage(
+  fileName: string | null,
+  contentType?: ContentType | null,
+  url?: string | null
+): Language | null {
+  // A wasm module's name says nothing about its WAT contents.
+  if (isWasmSource(contentType, url)) {
+    return wasmLanguage;
+  }
+
   // If possible, use the file extension to infer the language syntax.
   // Extensions like *.tsx or *.jsx end up with a contentType of "text/javascript"
   // but parsing those files with the JavaScript language extension won't be fully accurate.
@@ -118,7 +145,7 @@ function inferLanguage(fileName: string | null, contentType?: ContentType | null
   return javascriptLanguage;
 }
 
-function contentTypeToLanguage(contentType: ContentType): LRLanguage {
+function contentTypeToLanguage(contentType: ContentType): Language {
   switch (contentType) {
     case "text/html":
       return htmlLanguage;
@@ -130,7 +157,7 @@ function contentTypeToLanguage(contentType: ContentType): LRLanguage {
   }
 }
 
-function urlToLanguage(fileName: string): LRLanguage {
+function urlToLanguage(fileName: string): Language {
   const extension = fileName.split(".").pop()!.split("?").shift()!;
   switch (extension) {
     case "js":

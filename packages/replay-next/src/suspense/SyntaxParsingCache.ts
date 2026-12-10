@@ -43,13 +43,13 @@ interface StreamingParserInternalState {
 const internalParserStates = new Map<SourceId, StreamingParserInternalState>();
 
 export const streamingSyntaxParsingCache = createStreamingCache<
-  [client: ReplayClientInterface, sourceId: SourceId, fileName: string | null],
+  [client: ReplayClientInterface, sourceId: SourceId, fileName: string | null, url?: string | null],
   ParsedToken[][],
   StreamingParserAdditionalData
 >({
   debugLabel: "StreamingParser",
   getKey: (client, sourceId) => sourceId,
-  load: async (loadOptions, client, sourceId, fileName) => {
+  load: async (loadOptions, client, sourceId, fileName, url) => {
     assert(!internalParserStates.has(sourceId));
 
     const streaming = streamingSourceContentsCache.stream(client, sourceId);
@@ -67,20 +67,26 @@ export const streamingSyntaxParsingCache = createStreamingCache<
 
     internalParserStates.set(sourceId, state);
 
-    const message: PrepareRequest = {
-      type: "prepare",
-      sourceId,
-      fileName,
-      contentType: streaming.data?.contentType,
-    };
-
-    postWorkerMessage(message);
-
     let processedLength = 0;
+    let prepared = false;
 
     function processChunk() {
       if (!streaming.data || !streaming.value) {
         return;
+      }
+
+      // The worker picks a language when it's prepared, and the content type is only known
+      // once the contents have started streaming.
+      if (!prepared) {
+        prepared = true;
+        const message: PrepareRequest = {
+          type: "prepare",
+          sourceId,
+          fileName,
+          contentType: streaming.data.contentType,
+          url,
+        };
+        postWorkerMessage(message);
       }
 
       const chunk = streaming.value.slice(processedLength);
@@ -122,6 +128,7 @@ export interface PrepareRequest {
   contentType?: ContentType | null;
   fileName: string | null;
   sourceId: SourceId;
+  url?: string | null;
 }
 
 export interface ParseRequest {
