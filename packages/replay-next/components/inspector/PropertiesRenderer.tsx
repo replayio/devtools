@@ -127,6 +127,9 @@ export default function PropertiesRenderer({
       specialPropertiesRenderer.push(
         <FunctionLocationRenderer key="FunctionLocation" object={object} />
       );
+    // Like Chrome, a wasm value only shows its "type" and "value" properties.
+    case "WasmValue":
+      break;
     default:
       if (!hidePrototype) {
         specialPropertiesRenderer.push(

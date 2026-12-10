@@ -31,7 +31,8 @@ type ValueType =
   | "set" // Set or WeakSeat
   | "string"
   | "symbol"
-  | "undefined";
+  | "undefined"
+  | "wasm-value";
 
 export type Value = {
   name: string | null;
@@ -173,6 +174,10 @@ export async function protocolValueToClientValue(
             break;
           case "Text":
             type = "html-text";
+            break;
+          // A wasm local, global or operand stack entry, with "type" and "value" properties.
+          case "WasmValue":
+            type = "wasm-value";
             break;
           default:
             if (

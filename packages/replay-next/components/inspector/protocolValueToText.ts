@@ -77,6 +77,21 @@ async function protocolValueToTextHelper(
               valueToCopy = regExpProtocolObjectToString(object);
               break;
             }
+            case "wasm-value": {
+              // Copy the value itself, since its wasm type is implied by it.
+              const value = object.preview.properties?.find(property => property.name === "value");
+              valueToCopy = value
+                ? await protocolValueToTextHelper(
+                    client,
+                    value,
+                    pauseId,
+                    objectIdSet,
+                    depth + 1,
+                    false
+                  )
+                : null;
+              break;
+            }
             default: {
               switch (type) {
                 case "array": {

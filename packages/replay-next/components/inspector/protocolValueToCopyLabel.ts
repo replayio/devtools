@@ -17,6 +17,8 @@ export default function protocolValueToCopyLabel(
   switch (type) {
     case "nan":
       return "number";
+    case "wasm-value":
+      return "value";
     default:
       return type || null;
   }
