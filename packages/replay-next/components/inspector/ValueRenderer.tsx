@@ -19,6 +19,7 @@ import ObjectRenderer from "./values/ObjectRenderer";
 import RegExpRenderer from "./values/RegExpRenderer";
 import SetRenderer from "./values/SetRenderer";
 import { ObjectPreviewRendererProps } from "./values/types";
+import WasmValueRenderer from "./values/WasmValueRenderer";
 
 // TODO Add custom Date renderer (and ClientValue type)
 
@@ -71,6 +72,9 @@ function ValueRenderer({
       break;
     case "object":
       ObjectPreviewRenderer = ObjectRenderer;
+      break;
+    case "wasm-value":
+      ObjectPreviewRenderer = WasmValueRenderer;
       break;
   }
 

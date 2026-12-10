@@ -7,6 +7,7 @@ import { clientValueCache, objectCache } from "replay-next/src/suspense/ObjectPr
 import { ReplayClientContext } from "shared/client/ReplayClientContext";
 
 import PropertiesRenderer from "./PropertiesRenderer";
+import { wasmValueProtocolObjectToType } from "./values/WasmValueRenderer";
 import styles from "./SourcePreviewInspector.module.css";
 
 type Props = {
@@ -29,7 +30,8 @@ export default forwardRef<HTMLDivElement, Props>(function SourcePreviewInspector
     case "map":
     case "object":
     case "regexp":
-    case "set": {
+    case "set":
+    case "wasm-value": {
       return (
         <div
           className={`${styles.SourcePreviewInspector} ${className}`}
@@ -114,6 +116,9 @@ function ObjectWrapper({
       break;
     case "regexp":
       header = preview?.regexpString || className;
+      break;
+    case "wasm-value":
+      header = wasmValueProtocolObjectToType(objectWithPreview);
       break;
     default:
       header = className;

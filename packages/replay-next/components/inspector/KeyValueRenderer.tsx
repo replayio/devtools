@@ -69,7 +69,8 @@ export default function KeyValueRenderer({
       case "map":
       case "object":
       case "regexp":
-      case "set": {
+      case "set":
+      case "wasm-value": {
         objectWithPreview = objectCache.read(client, pauseId, objectId!, "canOverflow");
         if (objectWithPreview == null) {
           throw Error(`Could not find object with ID "${objectId}"`);
@@ -143,7 +144,8 @@ export default function KeyValueRenderer({
   // In other contexts, Objects and Arrays will display preview values when collapsed (e.g. "{foo: 123}" or "(3) [1, 2, 3]"),
   // but when expanded they will not display anything (to avoid rendering duplicate data and cluttering the inspector).
   let value: ReactNode = null;
-  if (context === "console" || !isExpanded) {
+  // Wasm values keep showing their type when expanded, as in Chrome.
+  if (context === "console" || !isExpanded || type === "wasm-value") {
     value = (
       <ValueRenderer
         layout={layout}

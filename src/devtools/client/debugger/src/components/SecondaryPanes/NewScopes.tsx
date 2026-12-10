@@ -9,6 +9,7 @@ import { useIsPointWithinFocusWindow } from "replay-next/src/hooks/useIsPointWit
 import { getFrameSuspense } from "replay-next/src/suspense/FrameCache";
 import { frameScopesCache } from "replay-next/src/suspense/ScopeCache";
 import { sourcesByIdCache } from "replay-next/src/suspense/SourcesCache";
+import { isWasmUrl } from "replay-next/src/utils/source";
 import { getPreferredLocation, getPreferredSourceId } from "replay-next/src/utils/sources";
 import { ReplayClientContext } from "shared/client/ReplayClientContext";
 import { enterFocusMode } from "ui/actions/timeline";
@@ -68,7 +69,10 @@ function ScopesRenderer() {
     frameScopesCache.read(replayClient, selectedFrameId.pauseId, selectedFrameId.frameId),
     preferredGeneratedSources
   );
-  const scopes = convertScopes(protocolScopes, frame, selectedFrameId.pauseId);
+  const isWasmFrame = frame.location.some(location =>
+    isWasmUrl(sourcesById.get(location.sourceId)?.url)
+  );
+  const scopes = convertScopes(protocolScopes, frame, selectedFrameId.pauseId, isWasmFrame);
 
   return (
     <>
@@ -76,9 +80,10 @@ function ScopesRenderer() {
         <div className="warning">The variables could not be mapped to their original names</div>
       ) : null}
       <div className={`${styles.Popup} preview-popup`}>
+        {/* Chrome opens only the Local scope of a wasm frame. */}
         {scopes.map((scope, scopeIndex) => (
           <Scope
-            expandByDefault={scopeIndex === 0}
+            expandByDefault={isWasmFrame ? scope.title === "Local" : scopeIndex === 0}
             key={scopeIndex}
             path={`${path}/${scopeIndex}`}
             pauseId={selectedFrameId.pauseId}

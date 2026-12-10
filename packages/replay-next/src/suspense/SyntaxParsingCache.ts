@@ -67,20 +67,25 @@ export const streamingSyntaxParsingCache = createStreamingCache<
 
     internalParserStates.set(sourceId, state);
 
-    const message: PrepareRequest = {
-      type: "prepare",
-      sourceId,
-      fileName,
-      contentType: streaming.data?.contentType,
-    };
-
-    postWorkerMessage(message);
-
     let processedLength = 0;
+    let prepared = false;
 
     function processChunk() {
       if (!streaming.data || !streaming.value) {
         return;
+      }
+
+      // The worker picks a language when it's prepared, and the content type is only known
+      // once the contents have started streaming.
+      if (!prepared) {
+        prepared = true;
+        const message: PrepareRequest = {
+          type: "prepare",
+          sourceId,
+          fileName,
+          contentType: streaming.data.contentType,
+        };
+        postWorkerMessage(message);
       }
 
       const chunk = streaming.value.slice(processedLength);

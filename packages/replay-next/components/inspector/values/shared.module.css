@@ -152,3 +152,8 @@
   font-size: var(--font-size-small);
   font-family: var(--font-family-default);
 }
+
+.WasmValue {
+  display: inline;
+  white-space: pre-wrap;
+}

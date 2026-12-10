@@ -19,11 +19,25 @@ export interface ConvertedObjectScope {
 
 export type ConvertedScope = ConvertedBindingsScope | ConvertedObjectScope;
 
-export function convertScopes(scopes: Scope[], frame: Frame, pauseId: PauseId): ConvertedScope[] {
+// Wasm frames get the same scopes as in Chrome, in the order they arrive: "Expression" (the
+// operand stack), "Local" and "Module". Their bindings keep that order too, since stack
+// entries and locals are positional, and they're shown even when empty.
+export function convertScopes(
+  scopes: Scope[],
+  frame: Frame,
+  pauseId: PauseId,
+  isWasmFrame = false
+): ConvertedScope[] {
   const convertedScopes: ConvertedScope[] = [];
   for (let i = 0; i < scopes.length; i++) {
     const scope = scopes[i];
-    const convertedScope = convertScope(scope, frame, i === 0, pauseId);
+    const convertedScope = convertScope(
+      scope,
+      frame,
+      i === 0 && !isWasmFrame,
+      pauseId,
+      isWasmFrame
+    );
     if (!convertedScope) {
       continue;
     }
@@ -44,6 +58,9 @@ export function convertScopes(scopes: Scope[], frame: Frame, pauseId: PauseId): 
     convertedScopes.push(convertedScope);
   }
 
+  if (isWasmFrame) {
+    return convertedScopes;
+  }
   return convertedScopes.filter(scope => scope.type !== "bindings" || scope.bindings.length);
 }
 
@@ -51,24 +68,29 @@ function convertScope(
   scope: Scope,
   frame: Frame,
   addThis: boolean,
-  pauseId: PauseId
+  pauseId: PauseId,
+  isWasmFrame: boolean
 ): ConvertedScope {
   if (scope.bindings) {
     const bindings = scope.bindings ? [...scope.bindings] : [];
     if (addThis && frame.this) {
       bindings.push({ ...frame.this, name: "<this>" });
     }
-    bindings.sort((a, b) => a.name!.localeCompare(b.name!));
+    if (!isWasmFrame) {
+      bindings.sort((a, b) => a.name!.localeCompare(b.name!));
+    }
     return {
       type: "bindings",
-      title: getScopeTitle(scope),
+      title: isWasmFrame ? getWasmScopeTitle(scope) : getScopeTitle(scope),
       bindings,
     };
   } else {
     assert(scope.object, `a scope without bindings must have an object`);
     return {
       type: "object",
-      title: getCachedObject(pauseId, scope.object)?.className,
+      title:
+        (isWasmFrame && getWasmScopeTitle(scope)) ||
+        getCachedObject(pauseId, scope.object)?.className,
       objectId: scope.object,
     };
   }
@@ -84,4 +106,19 @@ function getScopeTitle(scope: Scope) {
     }
   }
   return "Block";
+}
+
+function getWasmScopeTitle(scope: Scope) {
+  // Wasm locals arrive as a function scope. The other two scope types aren't in
+  // @replayio/protocol's ScopeType yet.
+  const type: string = scope.type;
+  switch (type) {
+    case "function":
+      return "Local";
+    case "module":
+      return "Module";
+    case "wasmExpressionStack":
+      return "Expression";
+  }
+  return undefined;
 }
