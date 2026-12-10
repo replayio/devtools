@@ -8,6 +8,7 @@
     "@codemirror/lang-javascript_replay_next": "npm:@codemirror/lang-javascript@6.1.0",
     "@codemirror/lang-json": "^6.0.0",
     "@codemirror/language_replay_next": "npm:@codemirror/language@6.2.1",
+    "@codemirror/legacy-modes": "6.5.2",
     "@codemirror/state_replay_next": "npm:@codemirror/state@6.1.2",
     "@lezer/common_replay_next": "npm:@lezer/common@1.0.1",
     "@lezer/highlight_replay_next": "npm:@lezer/highlight@1.1.1",

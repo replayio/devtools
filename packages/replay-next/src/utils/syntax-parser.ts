@@ -6,9 +6,10 @@ import {
   typescriptLanguage,
 } from "@codemirror/lang-javascript";
 import { jsonLanguage } from "@codemirror/lang-json";
-import { Language, ensureSyntaxTree } from "@codemirror/language";
+import { Language, StreamLanguage, ensureSyntaxTree } from "@codemirror/language";
+import { wast } from "@codemirror/legacy-modes/mode/wast";
 import { EditorState, Text } from "@codemirror/state";
-import { classHighlighter, highlightTree } from "@lezer/highlight";
+import { classHighlighter, highlightTree, tags } from "@lezer/highlight";
 import { ContentType } from "@replayio/protocol";
 import escapeHTML from "escape-html";
 
@@ -113,9 +114,12 @@ function addSection(
   }
 }
 
-// WebAssembly sources are WAT text. Highlighting for them is plain text for now. A WAT
-// grammar (for example the `wast` mode from @codemirror/legacy-modes) can be returned here.
-const wasmLanguage: Language | null = null;
+// WebAssembly sources are WAT text. The wast mode tags value types like i32 as atoms, which
+// have no token style, so they are highlighted as type names instead.
+const wasmLanguage: Language | null = StreamLanguage.define({
+  ...wast,
+  tokenTable: { atom: tags.typeName },
+});
 
 // Wasm modules use the "text/wasm" content type, which @replayio/protocol doesn't list yet.
 function isWasmSource(contentType?: string | null, url?: string | null) {

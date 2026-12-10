@@ -1698,6 +1698,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@codemirror/legacy-modes@npm:6.5.2":
+  version: 6.5.2
+  resolution: "@codemirror/legacy-modes@npm:6.5.2"
+  dependencies:
+    "@codemirror/language": ^6.0.0
+  checksum: 2ae75e40d4357e65d0b3b1ebcb28a85a7700f8a39e5ae2dcc8dece00a4070a800d797c9297e7a4beb398d63e4c69c3e69992b4fb20ab84f748625c7590a82636
+  languageName: node
+  linkType: hard
+
 "@codemirror/lint@npm:^6.0.0":
   version: 6.0.0
   resolution: "@codemirror/lint@npm:6.0.0"
@@ -15499,6 +15508,7 @@ __metadata:
     "@codemirror/lang-javascript_replay_next": "npm:@codemirror/lang-javascript@6.1.0"
     "@codemirror/lang-json": ^6.0.0
     "@codemirror/language_replay_next": "npm:@codemirror/language@6.2.1"
+    "@codemirror/legacy-modes": 6.5.2
     "@codemirror/state_replay_next": "npm:@codemirror/state@6.1.2"
     "@lezer/common_replay_next": "npm:@lezer/common@1.0.1"
     "@lezer/highlight_replay_next": "npm:@lezer/highlight@1.1.1"
