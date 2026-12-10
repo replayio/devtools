@@ -80,9 +80,10 @@ function ScopesRenderer() {
         <div className="warning">The variables could not be mapped to their original names</div>
       ) : null}
       <div className={`${styles.Popup} preview-popup`}>
+        {/* Chrome opens only the Local scope of a wasm frame. */}
         {scopes.map((scope, scopeIndex) => (
           <Scope
-            expandByDefault={scopeIndex === 0}
+            expandByDefault={isWasmFrame ? scope.title === "Local" : scopeIndex === 0}
             key={scopeIndex}
             path={`${path}/${scopeIndex}`}
             pauseId={selectedFrameId.pauseId}

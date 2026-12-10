@@ -21,7 +21,7 @@ export type ConvertedScope = ConvertedBindingsScope | ConvertedObjectScope;
 
 // Wasm frames get the same scopes as in Chrome, in the order they arrive: "Expression" (the
 // operand stack), "Local" and "Module". Their bindings keep that order too, since stack
-// entries and locals are positional.
+// entries and locals are positional, and they're shown even when empty.
 export function convertScopes(
   scopes: Scope[],
   frame: Frame,
@@ -58,6 +58,9 @@ export function convertScopes(
     convertedScopes.push(convertedScope);
   }
 
+  if (isWasmFrame) {
+    return convertedScopes;
+  }
   return convertedScopes.filter(scope => scope.type !== "bindings" || scope.bindings.length);
 }
 
