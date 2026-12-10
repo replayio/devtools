@@ -105,12 +105,7 @@ export async function createTypeDataForSourceCodeComment(
   const fileName = source ? getSourceFileName(source) : null;
 
   // Secondary label is used to store the syntax-highlighted markup for the line
-  const parsedSource = await streamingSyntaxParsingCache.stream(
-    replayClient,
-    sourceId,
-    fileName,
-    sourceUrl
-  );
+  const parsedSource = await streamingSyntaxParsingCache.stream(replayClient, sourceId, fileName);
   if (parsedSource != null) {
     if ((parsedSource.data?.plainText.length ?? 0) < lineNumber) {
       // If the streaming source hasn't finished loading yet, wait for it to load;

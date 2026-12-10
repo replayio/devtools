@@ -14,21 +14,16 @@ const parserStates = new Map<SourceId, ParserState>();
 
 self.onmessage = ({ data }: MessageEvent<PrepareRequest | ParseRequest>) => {
   if (data.type === "prepare") {
-    prepare(data.sourceId, data.fileName, data.contentType, data.url);
+    prepare(data.sourceId, data.fileName, data.contentType);
   } else {
     parse(data.sourceId, data.chunk, data.isLastChunk);
   }
 };
 
-function prepare(
-  sourceId: SourceId,
-  fileName: string | null,
-  contentType?: ContentType | null,
-  url?: string | null
-) {
+function prepare(sourceId: SourceId, fileName: string | null, contentType?: ContentType | null) {
   assert(!parserStates.has(sourceId));
   parserStates.set(sourceId, {
-    parse: createIncrementalParser(fileName, contentType, url),
+    parse: createIncrementalParser(fileName, contentType),
     parsedLength: 0,
   });
 }

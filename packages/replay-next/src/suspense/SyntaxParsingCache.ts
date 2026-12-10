@@ -43,13 +43,13 @@ interface StreamingParserInternalState {
 const internalParserStates = new Map<SourceId, StreamingParserInternalState>();
 
 export const streamingSyntaxParsingCache = createStreamingCache<
-  [client: ReplayClientInterface, sourceId: SourceId, fileName: string | null, url?: string | null],
+  [client: ReplayClientInterface, sourceId: SourceId, fileName: string | null],
   ParsedToken[][],
   StreamingParserAdditionalData
 >({
   debugLabel: "StreamingParser",
   getKey: (client, sourceId) => sourceId,
-  load: async (loadOptions, client, sourceId, fileName, url) => {
+  load: async (loadOptions, client, sourceId, fileName) => {
     assert(!internalParserStates.has(sourceId));
 
     const streaming = streamingSourceContentsCache.stream(client, sourceId);
@@ -84,7 +84,6 @@ export const streamingSyntaxParsingCache = createStreamingCache<
           sourceId,
           fileName,
           contentType: streaming.data.contentType,
-          url,
         };
         postWorkerMessage(message);
       }
@@ -128,7 +127,6 @@ export interface PrepareRequest {
   contentType?: ContentType | null;
   fileName: string | null;
   sourceId: SourceId;
-  url?: string | null;
 }
 
 export interface ParseRequest {

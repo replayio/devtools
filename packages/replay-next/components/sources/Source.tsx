@@ -62,12 +62,7 @@ function SourceLoader({ source }: { source: SourceDetails }) {
 
   const streamingSourceContents = streamingSourceContentsCache.stream(client, source.sourceId);
   const fileName = getSourceFileName(source);
-  const streamingParser = streamingSyntaxParsingCache.stream(
-    client,
-    source.sourceId,
-    fileName,
-    source.url
-  );
+  const streamingParser = streamingSyntaxParsingCache.stream(client, source.sourceId, fileName);
 
   return (
     <SourceRenderer

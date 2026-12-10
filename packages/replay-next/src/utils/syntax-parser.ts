@@ -25,12 +25,8 @@ export type ParsedToken = {
 
 export type IncrementalParser = ReturnType<typeof createIncrementalParser>;
 
-export function createIncrementalParser(
-  fileName: string | null,
-  contentType?: ContentType | null,
-  url?: string | null
-) {
-  const language = inferLanguage(fileName, contentType, url);
+export function createIncrementalParser(fileName: string | null, contentType?: ContentType | null) {
+  const language = inferLanguage(fileName, contentType);
   let state = EditorState.create({
     doc: "",
     extensions: language ? [language.extension] : [],
@@ -121,19 +117,12 @@ const wasmLanguage: Language | null = StreamLanguage.define({
   tokenTable: { atom: tags.typeName },
 });
 
-// Wasm modules use the "text/wasm" content type, which @replayio/protocol doesn't list yet.
-function isWasmSource(contentType?: string | null, url?: string | null) {
-  return contentType === "text/wasm" || !!url?.startsWith("wasm:");
-}
-
 // A null language means the source is shown as plain text.
-function inferLanguage(
-  fileName: string | null,
-  contentType?: ContentType | null,
-  url?: string | null
-): Language | null {
-  // A wasm module's name says nothing about its WAT contents.
-  if (isWasmSource(contentType, url)) {
+function inferLanguage(fileName: string | null, contentType?: ContentType | null): Language | null {
+  // Wasm modules use the "text/wasm" content type, which @replayio/protocol doesn't list yet.
+  // It's checked before the file name, since a module's name says nothing about its contents.
+  const type: string | null | undefined = contentType;
+  if (type === "text/wasm") {
     return wasmLanguage;
   }
 
