@@ -83,5 +83,13 @@ function getScopeTitle(scope: Scope) {
       return "<anonymous>";
     }
   }
+  // Wasm frames add these scope types, which @replayio/protocol's ScopeType doesn't list yet.
+  const type: string = scope.type;
+  switch (type) {
+    case "module":
+      return "Module";
+    case "wasmExpressionStack":
+      return "Expression";
+  }
   return "Block";
 }
