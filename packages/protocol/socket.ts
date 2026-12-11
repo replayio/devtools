@@ -113,7 +113,6 @@ export type ExperimentalSettings = {
   listenForMetrics: boolean;
   profileWorkerThreads?: boolean;
   rerunRoutines?: boolean;
-  useController?: boolean;
   useEndToEndTestOperators?: boolean;
   useProcessorController?: boolean;
 };
