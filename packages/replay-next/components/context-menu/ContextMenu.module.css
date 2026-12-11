@@ -1,0 +1,58 @@
+.Popover {
+  z-index: var(--context-menu-z-index, 25);
+  filter: var(--context-menu-filter);
+}
+
+.Menu {
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+  overflow: auto;
+  max-height: inherit;
+  padding: 0.25rem 0;
+  border-radius: 0.25rem;
+  background-color: var(--context-menu-background-color);
+  border: 1px solid var(--context-menu-border-color);
+  outline: none;
+}
+
+.Item {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  min-height: var(--context-menu-item-height);
+  padding: var(--context-menu-item-padding);
+  color: var(--context-menu-item-color);
+  font-size: var(--context-menu-item-font-size);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition: color 250ms, background-color 250ms;
+}
+
+.Item[data-focused],
+.Item[data-hovered] {
+  background-color: var(--context-menu-bgcolor-hover);
+}
+
+.Item[data-disabled] {
+  color: var(--context-menu-item-color-disabled);
+  cursor: default;
+}
+
+.Category {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  min-height: var(--context-menu-category-height);
+  padding: var(--context-menu-category-padding);
+  color: var(--context-menu-category-color);
+  font-size: var(--context-menu-category-font-size);
+  user-select: none;
+}
+
+.Divider {
+  height: var(--context-menu-divider-size);
+  margin: var(--context-menu-divider-margin);
+  background-color: var(--context-menu-divider-color);
+}

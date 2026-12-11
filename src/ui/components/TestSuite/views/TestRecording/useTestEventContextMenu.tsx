@@ -1,7 +1,7 @@
 import { useContext } from "react";
-import { ContextMenuItem, useContextMenu } from "use-context-menu";
 
 import { assert } from "protocol/utils";
+import { ContextMenuItem, useContextMenu } from "replay-next/components/context-menu";
 import { SessionContext } from "replay-next/src/contexts/SessionContext";
 import { ReplayClientContext } from "shared/client/ReplayClientContext";
 import {

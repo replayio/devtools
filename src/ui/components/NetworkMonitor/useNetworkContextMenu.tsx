@@ -1,6 +1,10 @@
 import { useContext, useTransition } from "react";
-import { ContextMenuDivider, ContextMenuItem, useContextMenu } from "use-context-menu";
 
+import {
+  ContextMenuDivider,
+  ContextMenuItem,
+  useContextMenu,
+} from "replay-next/components/context-menu";
 import Icon from "replay-next/components/Icon";
 import { SessionContext } from "replay-next/src/contexts/SessionContext";
 import { createNetworkRequestComment } from "ui/actions/comments";

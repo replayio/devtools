@@ -1262,7 +1262,7 @@
   --theme-popup-color: hsl(0, 0%, 10%);
 }
 
-/* https://use-context-menu.vercel.app/examples/custom-css */
+/* Context menu styles; see replay-next/components/context-menu */
 :root {
   /* menu styles */
   --context-menu-background-color: var(--context-menu-bgcolor);

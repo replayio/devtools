@@ -1,7 +1,11 @@
 import { SerializedEditorState } from "lexical";
 import { ReactNode, useContext } from "react";
-import { ContextMenuDivider, ContextMenuItem, useContextMenu } from "use-context-menu";
 
+import {
+  ContextMenuDivider,
+  ContextMenuItem,
+  useContextMenu,
+} from "replay-next/components/context-menu";
 import Icon from "replay-next/components/Icon";
 import { SessionContext } from "replay-next/src/contexts/SessionContext";
 import { Remark } from "shared/graphql/types";

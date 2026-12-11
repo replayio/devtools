@@ -1,8 +1,12 @@
 import { FormEvent, MouseEvent, useContext, useMemo, useTransition } from "react";
-import { ContextMenuCategory, ContextMenuItem, useContextMenu } from "use-context-menu";
 
 import { Badge, Checkbox } from "design";
 import { RecordedEvent } from "protocol/RecordedEventsCache";
+import {
+  ContextMenuCategory,
+  ContextMenuItem,
+  useContextMenu,
+} from "replay-next/components/context-menu";
 import Icon from "replay-next/components/Icon";
 import { FocusContext } from "replay-next/src/contexts/FocusContext";
 import { isExecutionPointsWithinRange } from "replay-next/src/utils/time";
@@ -110,21 +114,14 @@ function EventTypeContextMenuItem({
   };
 
   return (
-    <ContextMenuItem disabled={count === 0 || isPending}>
-      <div
-        className={styles.MenuItem}
-        onClick={event => {
-          // Don't close the drop-down menu on click
-          event.preventDefault();
-          event.stopPropagation();
-        }}
-      >
-        <Checkbox
-          checked={checked}
-          className={styles.Checkbox}
-          label={category}
-          onChange={onChange}
-        />
+    <ContextMenuItem
+      closeOnSelect={false}
+      disabled={count === 0 || isPending}
+      onSelect={onChange}
+      textValue={category}
+    >
+      <div className={styles.MenuItem}>
+        <Checkbox checked={checked} className={styles.Checkbox} label={category} />
         {count > 0 && <Badge label={count} />}
       </div>
     </ContextMenuItem>

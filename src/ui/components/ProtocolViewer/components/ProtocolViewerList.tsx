@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
-import { ContextMenuItem, useContextMenu } from "use-context-menu";
 
+import { ContextMenuItem, useContextMenu } from "replay-next/components/context-menu";
 import Icon from "replay-next/components/Icon";
 import { ProtocolViewerContext } from "ui/components/ProtocolViewer/components/ProtocolViewerContext";
 import { ProtocolViewerListItem } from "ui/components/ProtocolViewer/components/ProtocolViewerListItem";
