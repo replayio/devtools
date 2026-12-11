@@ -216,6 +216,9 @@ export function createSocket(recordingId: string): UIThunkAction {
       if (searchParams.has("processor")) {
         experimentalSettings.useProcessorController = true;
       }
+      if (searchParams.has("controller")) {
+        experimentalSettings.useController = true;
+      }
       if (searchParams.has("e2e")) {
         experimentalSettings.useEndToEndTestOperators = true;
       }
