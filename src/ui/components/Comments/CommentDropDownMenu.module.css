@@ -16,4 +16,6 @@
 
 .Checkbox {
   gap: 1ch;
+  /* The menu item toggles the preference, so the checkbox only shows its state. */
+  pointer-events: none;
 }

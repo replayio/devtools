@@ -1,25 +1,14 @@
-import { UIEvent } from "react";
+import { Checkbox } from "design";
 import {
   ContextMenuCategory,
   ContextMenuDivider,
   ContextMenuItem,
   useContextMenu,
-} from "use-context-menu";
-
-import { Checkbox } from "design";
+} from "replay-next/components/context-menu";
 import Icon from "replay-next/components/Icon";
 import useUserCommentPreferences from "ui/components/Comments/useUserCommentPreferences";
 
 import styles from "./CommentDropDownMenu.module.css";
-
-function createSelectHandler(callback: () => void): (event: UIEvent) => void {
-  return (event: UIEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-
-    callback();
-  };
-}
 
 export default function CommentDropDownMenu() {
   const { filter, showPreview, setFilter, setShowPreview, setSortBy, sortBy } =
@@ -28,7 +17,7 @@ export default function CommentDropDownMenu() {
   const { contextMenu, onContextMenu: onClick } = useContextMenu(
     <>
       <ContextMenuCategory>Show comments by</ContextMenuCategory>
-      <ContextMenuItem onSelect={createSelectHandler(() => setFilter(null))}>
+      <ContextMenuItem closeOnSelect={false} onSelect={() => setFilter(null)}>
         <Icon
           className={styles.Icon}
           data-selected={filter === null || undefined}
@@ -36,7 +25,7 @@ export default function CommentDropDownMenu() {
         />{" "}
         Everyone
       </ContextMenuItem>
-      <ContextMenuItem onSelect={createSelectHandler(() => setFilter("current-user"))}>
+      <ContextMenuItem closeOnSelect={false} onSelect={() => setFilter("current-user")}>
         <Icon
           className={styles.Icon}
           data-selected={filter === "current-user" || undefined}
@@ -46,7 +35,7 @@ export default function CommentDropDownMenu() {
       </ContextMenuItem>
       <ContextMenuDivider />
       <ContextMenuCategory>Sort by</ContextMenuCategory>
-      <ContextMenuItem onSelect={createSelectHandler(() => setSortBy("recording-time"))}>
+      <ContextMenuItem closeOnSelect={false} onSelect={() => setSortBy("recording-time")}>
         <Icon
           className={styles.Icon}
           data-selected={sortBy === "recording-time" || undefined}
@@ -54,7 +43,7 @@ export default function CommentDropDownMenu() {
         />{" "}
         Recording time
       </ContextMenuItem>
-      <ContextMenuItem onSelect={createSelectHandler(() => setSortBy("created-at"))}>
+      <ContextMenuItem closeOnSelect={false} onSelect={() => setSortBy("created-at")}>
         <Icon
           className={styles.Icon}
           data-selected={sortBy === "created-at" || undefined}
@@ -63,7 +52,7 @@ export default function CommentDropDownMenu() {
         Creation date
       </ContextMenuItem>
       <ContextMenuDivider />
-      <ContextMenuItem onSelect={createSelectHandler(() => setShowPreview(!showPreview))}>
+      <ContextMenuItem closeOnSelect={false} onSelect={() => setShowPreview(!showPreview)}>
         <Checkbox checked={showPreview} className={styles.Checkbox} label="Show preview?" />
       </ContextMenuItem>
     </>

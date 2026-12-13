@@ -5,7 +5,6 @@ import "design-global.css";
 import "devtools/client/debugger/src/components/variables.css";
 import "replay-next/variables.css";
 import "devtools/client/themes/variables.css";
-import "use-context-menu/styles.css";
 
 /////////////////// here be dragons ... ////////////////////
 import "devtools/client/debugger/src/components/A11yIntention.css";

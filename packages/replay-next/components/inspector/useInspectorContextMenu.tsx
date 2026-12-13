@@ -4,8 +4,8 @@ import {
   Value as ProtocolValue,
 } from "@replayio/protocol";
 import { useContext } from "react";
-import { ContextMenuItem, useContextMenu } from "use-context-menu";
 
+import { ContextMenuItem, useContextMenu } from "replay-next/components/context-menu";
 import protocolValueToCopyLabel from "replay-next/components/inspector/protocolValueToCopyLabel";
 import protocolValueToText from "replay-next/components/inspector/protocolValueToText";
 import { copyToClipboard as copyTextToClipboard } from "replay-next/components/sources/utils/clipboard";

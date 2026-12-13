@@ -2537,6 +2537,33 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@internationalized/date@npm:^3.12.4":
+  version: 3.12.4
+  resolution: "@internationalized/date@npm:3.12.4"
+  dependencies:
+    "@swc/helpers": ^0.5.0
+  checksum: fe5917ab8fa02c24dad4161015ee046ff932318c004654c16a91b5c64385aea9a26087e2422df39bc21d9c119fe7674b182cc90da9e3150ce13b865859148cd5
+  languageName: node
+  linkType: hard
+
+"@internationalized/number@npm:^3.6.10":
+  version: 3.6.10
+  resolution: "@internationalized/number@npm:3.6.10"
+  dependencies:
+    "@swc/helpers": ^0.5.0
+  checksum: e6f1da5380502c163a3db66c2052f5ee4abeb7164513e18d38d316d8b74e30a3e07adda686b74f59e3d8d977c3b92b69cb13417536498ce9a5249fe2d3fb3eaf
+  languageName: node
+  linkType: hard
+
+"@internationalized/string@npm:^3.2.10":
+  version: 3.2.10
+  resolution: "@internationalized/string@npm:3.2.10"
+  dependencies:
+    "@swc/helpers": ^0.5.0
+  checksum: 28813522c6cead77525d92fa457b0ab59a1aabeb0f37e62873fdb3eec9d055c695599e9944d5f00b23d82853793383bd5e3aa861a6141a4b414c8e64f9a9274c
+  languageName: node
+  linkType: hard
+
 "@istanbuljs/load-nyc-config@npm:^1.0.0":
   version: 1.1.0
   resolution: "@istanbuljs/load-nyc-config@npm:1.1.0"
@@ -4174,6 +4201,19 @@ __metadata:
   peerDependencies:
     react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
   checksum: 9250d944cb0cb6eccdd2ee56efa5de40242dfd04cc06d97e666030575b08893c99d7fb266713d2e211b80f29233c41450890c4b68641046d6c538160489c846f
+  languageName: node
+  linkType: hard
+
+"@react-types/shared@npm:^3.37.1":
+  version: 3.37.1
+  resolution: "@react-types/shared@npm:3.37.1"
+  peerDependencies:
+    "@types/react": ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: 36d8f792e5571fd8602b6c44fa27f3080d30eb19db1612f2ea4710c1b49f31555d76eddb2386c1f61855a8c163c35b75d86ee0d41466c2dbae64777f83877ea1
   languageName: node
   linkType: hard
 
@@ -6383,6 +6423,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"aria-hidden@npm:^1.2.3":
+  version: 1.2.6
+  resolution: "aria-hidden@npm:1.2.6"
+  dependencies:
+    tslib: ^2.0.0
+  checksum: 56409c55c43ad917607f3f3aa67748dcf30a27e8bb5cb3c5d86b43e38babadd63cd77731a27bc8a8c4332c2291741ed92333bf7ca45f8b99ebc87b94a8070a6e
+  languageName: node
+  linkType: hard
+
 "aria-query@npm:5.3.0":
   version: 5.3.0
   resolution: "aria-query@npm:5.3.0"
@@ -7447,7 +7496,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"client-only@npm:0.0.1":
+"client-only@npm:0.0.1, client-only@npm:^0.0.1":
   version: 0.0.1
   resolution: "client-only@npm:0.0.1"
   checksum: 0c16bf660dadb90610553c1d8946a7fdfb81d624adea073b8440b7d795d5b5b08beb3c950c6a2cf16279365a3265158a236876d92bce16423c485c322d7dfaf8
@@ -14827,6 +14876,53 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-aria-components@npm:1.23.0":
+  version: 1.23.0
+  resolution: "react-aria-components@npm:1.23.0"
+  dependencies:
+    "@internationalized/date": ^3.12.4
+    "@internationalized/string": ^3.2.10
+    "@react-types/shared": ^3.37.1
+    "@swc/helpers": ^0.5.0
+    client-only: ^0.0.1
+    react-aria: 3.54.0
+    react-stately: 3.52.0
+    use-sync-external-store: ^1.6.0
+  peerDependencies:
+    "@types/react": ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
+    react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: 9085d41dd6a5960738f32a4f135c31c370fcd9831c2498d3a31df688bf62b8cbd72a70790cc7354824fb29b44b39543e46d17e984ec7d6dc0274d257e14b5702
+  languageName: node
+  linkType: hard
+
+"react-aria@npm:3.54.0":
+  version: 3.54.0
+  resolution: "react-aria@npm:3.54.0"
+  dependencies:
+    "@internationalized/date": ^3.12.4
+    "@internationalized/number": ^3.6.10
+    "@internationalized/string": ^3.2.10
+    "@react-types/shared": ^3.37.1
+    "@swc/helpers": ^0.5.0
+    aria-hidden: ^1.2.3
+    clsx: ^2.0.0
+    react-stately: 3.52.0
+    use-sync-external-store: ^1.6.0
+  peerDependencies:
+    "@types/react": ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
+    react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: f30d8b954fbeb33663caf3e3b52a174c1d2727e287b818ebbb36f65d895d78e228dd30d4cf8fb5c1f317ed8486d125cae67ea07d7ccfc4ed949377f67787b948
+  languageName: node
+  linkType: hard
+
 "react-base16-styling@npm:^0.6.0":
   version: 0.6.0
   resolution: "react-base16-styling@npm:0.6.0"
@@ -15019,6 +15115,26 @@ __metadata:
     react: ^16.14.0 || ^17.0.0 || ^18.0.0
     react-dom: ^16.14.0 || ^17.0.0 || ^18.0.0
   checksum: d09e07bf2514fb8bb60b6150708943bb784ca1827c4c45dfe8354fb33e4edde795292789b56383886e974d381503333112194679d606808fbc9bab7ec232430e
+  languageName: node
+  linkType: hard
+
+"react-stately@npm:3.52.0":
+  version: 3.52.0
+  resolution: "react-stately@npm:3.52.0"
+  dependencies:
+    "@internationalized/date": ^3.12.4
+    "@internationalized/number": ^3.6.10
+    "@internationalized/string": ^3.2.10
+    "@react-types/shared": ^3.37.1
+    "@swc/helpers": ^0.5.0
+    use-sync-external-store: ^1.6.0
+  peerDependencies:
+    "@types/react": ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: 0d0b2dd3496436c83bcddf78205dfb8b41473cc37fd04cef9f86620a74e6c1acde0bdb70c67264c08d7a11a389137745ad9742e2c052df3452da1c135a56a691
   languageName: node
   linkType: hard
 
@@ -15331,6 +15447,7 @@ __metadata:
     protocol: "workspace:*"
     raw-loader: ^4.0.2
     react: 0.0.0-experimental-98ce535f-20260226
+    react-aria-components: 1.23.0
     react-canvas-confetti: ^1.3.0
     react-circular-progressbar: ^2.0.4
     react-devtools-inline: 8.0.0
@@ -15361,7 +15478,6 @@ __metadata:
     tsconfig-paths: ^3.14.1
     tsx: ^4.19.2
     typescript: ^5.9.0
-    use-context-menu: 0.4.13
     uuid: ^7.0.3
     v8-to-istanbul: ^9.0.1
     webpack: ^5.71.0
@@ -15530,12 +15646,12 @@ __metadata:
     pretty-ms: ^7.0.1
     protocol: "workspace:*"
     react: 0.0.0-experimental-98ce535f-20260226
+    react-aria-components: 1.23.0
     react-dom: 0.0.0-experimental-98ce535f-20260226
     react-virtualized-auto-sizer: ^1.0.19
     shared: "workspace:*"
     suspense: ^0.0.53
     typescript: ^5.9.0
-    use-context-menu: 0.4.13
     uuid: ^7.0.3
   languageName: unknown
   linkType: soft
@@ -17884,26 +18000,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"use-context-menu@npm:0.4.13":
-  version: 0.4.13
-  resolution: "use-context-menu@npm:0.4.13"
-  peerDependencies:
-    react: ^16.14.0 || ^17 || ^18
-    react-dom: ^16.14.0 || ^17 || ^18
-  checksum: f74756f57dd5eefbe46c9a7c6a8b7b24be626cf4f35cdc4a4212ddcf8f3a2ad3ae7a09a1aa7a27121a2b697b65f4eb137f45a8d4ace591a04954960e34d2d181
-  languageName: node
-  linkType: hard
-
-"use-context-menu@patch:use-context-menu@npm:0.4.13#.yarn/patches/use-context-menu-npm-0.4.13-eaa6e041f9.patch::locator=recordreplay-devtools%40workspace%3A.":
-  version: 0.4.13
-  resolution: "use-context-menu@patch:use-context-menu@npm%3A0.4.13#.yarn/patches/use-context-menu-npm-0.4.13-eaa6e041f9.patch::version=0.4.13&hash=ad3d9a&locator=recordreplay-devtools%40workspace%3A."
-  peerDependencies:
-    react: ^16.14.0 || ^17 || ^18
-    react-dom: ^16.14.0 || ^17 || ^18
-  checksum: fea002597c36df384a4e6f56530cef4fdf9a27526e8174b392a5bb3ce72fea9238ee895adaaaf961a1d4fb0a83b73c4fabde0d2c2559a465721736b13d40031a
-  languageName: node
-  linkType: hard
-
 "use-isomorphic-layout-effect@npm:^1.1.1":
   version: 1.1.2
   resolution: "use-isomorphic-layout-effect@npm:1.1.2"
@@ -17936,6 +18032,15 @@ __metadata:
   peerDependencies:
     react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
   checksum: 61a62e910713adfaf91bdb72ff2cd30e5ba83687accaf3b6e75a903b45bf635f5722e3694af30d83a03e92cb533c0a5c699298d2fef639a03ffc86b469f4eee2
+  languageName: node
+  linkType: hard
+
+"use-sync-external-store@npm:^1.6.0":
+  version: 1.7.0
+  resolution: "use-sync-external-store@npm:1.7.0"
+  peerDependencies:
+    react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+  checksum: 55e36d54531a778ec8521123ced6cec974dae28585bf2544429245025e989b3d63822f61a1fadc537d10976c0042f54f66c28de8216c2cde0edcbbe8abdf972f
   languageName: node
   linkType: hard
 

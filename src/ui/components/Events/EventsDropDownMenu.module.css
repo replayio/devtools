@@ -25,4 +25,6 @@
 
 .Checkbox {
   gap: 1ch;
+  /* The menu item toggles the filter, so the checkbox only shows its state. */
+  pointer-events: none;
 }

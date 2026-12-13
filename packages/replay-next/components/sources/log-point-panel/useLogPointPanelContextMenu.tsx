@@ -1,7 +1,11 @@
 import { TimeStampedPoint } from "@replayio/protocol";
 import { useContext } from "react";
-import { ContextMenuDivider, ContextMenuItem, useContextMenu } from "use-context-menu";
 
+import {
+  ContextMenuDivider,
+  ContextMenuItem,
+  useContextMenu,
+} from "replay-next/components/context-menu";
 import Icon from "replay-next/components/Icon";
 import { FocusContext } from "replay-next/src/contexts/FocusContext";
 import { SessionContext } from "replay-next/src/contexts/SessionContext";

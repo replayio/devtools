@@ -6,8 +6,12 @@ import {
   useContext,
   useTransition,
 } from "react";
-import { ContextMenuDivider, ContextMenuItem, useContextMenu } from "use-context-menu";
 
+import {
+  ContextMenuDivider,
+  ContextMenuItem,
+  useContextMenu,
+} from "replay-next/components/context-menu";
 import { copyToClipboard } from "replay-next/components/sources/utils/clipboard";
 import {
   COMMENT_TYPE_SOURCE_CODE,
@@ -103,7 +107,7 @@ export default function useSourceContextMenu({
         fallback={<ContextMenuItem disabled={true}>Rewind to line {lineNumber}</ContextMenuItem>}
       >
         <RewindButton lineHitCounts={lineHitCounts} lineNumber={lineNumber} sourceId={sourceId} />
-      </Suspense>{" "}
+      </Suspense>
       <Suspense
         fallback={
           <ContextMenuItem disabled={true}>Fast forward to line {lineNumber}</ContextMenuItem>

@@ -70,6 +70,7 @@
     "prop-types": "^15.8.1",
     "protocol": "workspace:*",
     "react": "0.0.0-experimental-98ce535f-20260226",
+    "react-aria-components": "1.23.0",
     "react-canvas-confetti": "^1.3.0",
     "react-circular-progressbar": "^2.0.4",
     "react-devtools-inline": "8.0.0",
@@ -90,8 +91,7 @@
     "reselect": "^4.1.5",
     "shared": "workspace:*",
     "slugify": "^1.6.5",
-    "suspense": "^0.1.0",
-    "use-context-menu": "0.4.13"
+    "suspense": "^0.1.0"
   },
   "devDependencies": {
     "@babel/core": "^7.17.8",
@@ -223,8 +223,7 @@
     "react-is": "0.0.0-experimental-98ce535f-20260226",
     "ts-invariant": "0.10.3",
     "typescript": "5.9.3",
-    "react-json-view@1.21.3": "patch:react-json-view@npm:1.21.3#.yarn/patches/react-json-view-npm-1.21.3-7827bb54c4.patch",
-    "use-context-menu@0.4.13": "patch:use-context-menu@npm:0.4.13#.yarn/patches/use-context-menu-npm-0.4.13-eaa6e041f9.patch"
+    "react-json-view@1.21.3": "patch:react-json-view@npm:1.21.3#.yarn/patches/react-json-view-npm-1.21.3-7827bb54c4.patch"
   },
   "importSort": {
     ".js, .jsx, .ts, .tsx": {

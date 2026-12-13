@@ -6,8 +6,8 @@
 
 import classnames from "classnames";
 import React, { useLayoutEffect, useRef } from "react";
-import { ContextMenuItem, useContextMenu } from "use-context-menu";
 
+import { ContextMenuItem, useContextMenu } from "replay-next/components/context-menu";
 import Icon from "replay-next/components/Icon";
 import { copyToClipboard } from "replay-next/components/sources/utils/clipboard";
 import type { SourceDetails } from "ui/reducers/sources";
