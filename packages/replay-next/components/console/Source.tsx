@@ -4,6 +4,7 @@ import { MouseEvent, useContext, useMemo } from "react";
 import { InspectorContext } from "replay-next/src/contexts/InspectorContext";
 import { SessionContext } from "replay-next/src/contexts/SessionContext";
 import { SourcesContext } from "replay-next/src/contexts/SourcesContext";
+import { getCachedLocationPositionLabel } from "replay-next/src/suspense/SourceLineOffsetsCache";
 import { getSourceSuspends, sourcesByIdCache } from "replay-next/src/suspense/SourcesCache";
 import { Source as SourceType } from "replay-next/src/suspense/SourcesCache";
 import { getPreferredLocationWorkaround } from "replay-next/src/utils/sources";
@@ -39,6 +40,7 @@ export default function Source({
   }
 
   const fileName = source.url?.split("/").slice(-1)[0];
+  const position = getCachedLocationPositionLabel(source.url, location);
 
   const openSource = (event: MouseEvent) => {
     event.preventDefault();
@@ -56,9 +58,9 @@ export default function Source({
       className={`${styles.Source} ${className}`}
       data-test-name="Console-Source"
       onClick={openSource}
-      title={`${fileName ?? "unknown"}:${location.line}`}
+      title={`${fileName ?? "unknown"}:${position}`}
     >
-      {fileName ?? <span className={styles.UnknownSourceLabel}>unknown</span>}:{location.line}
+      {fileName ?? <span className={styles.UnknownSourceLabel}>unknown</span>}:{position}
     </span>
   );
 }

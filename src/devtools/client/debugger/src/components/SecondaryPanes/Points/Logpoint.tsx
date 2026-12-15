@@ -10,6 +10,9 @@ import {
 import AvatarImage from "replay-next/components/AvatarImage";
 import { EditPointBehavior } from "replay-next/src/contexts/points/types";
 import { SessionUserInfo } from "replay-next/src/contexts/SessionContext";
+import { getCachedLocationPositionLabel } from "replay-next/src/suspense/SourceLineOffsetsCache";
+import { getSourceIfCached } from "replay-next/src/suspense/SourcesCache";
+import { isWasmUrl } from "replay-next/src/utils/source";
 import { ReplayClientContext } from "shared/client/ReplayClientContext";
 import {
   POINT_BEHAVIOR,
@@ -77,8 +80,15 @@ class Logpoint extends PureComponent<LogpointProps> {
     const { point } = this.props;
     const { column, line } = point.location;
 
-    const columnVal = column != null ? `:${column}` : "";
-    const location = `${line}${columnVal}`;
+    // A wasm location's column is its module byte offset, which stands in for the line too.
+    const url = getSourceIfCached(point.location.sourceId)?.url;
+    let location: string;
+    if (isWasmUrl(url)) {
+      location = getCachedLocationPositionLabel(url, point.location);
+    } else {
+      const columnVal = column != null ? `:${column}` : "";
+      location = `${line}${columnVal}`;
+    }
 
     return (
       <div className={styles.Location} data-test-name="PointLocation">

@@ -7,6 +7,7 @@ import { InlineErrorBoundary } from "replay-next/components/errors/InlineErrorBo
 import { PanelLoader } from "replay-next/components/PanelLoader";
 import { useMostRecentLoadedPause } from "replay-next/src/hooks/useMostRecentLoadedPause";
 import { objectCache } from "replay-next/src/suspense/ObjectPreviews";
+import { getCachedLocationPositionLabel } from "replay-next/src/suspense/SourceLineOffsetsCache";
 import { ReplayClientContext } from "shared/client/ReplayClientContext";
 import { getNodeEventListeners } from "ui/actions/event-listeners";
 import {
@@ -127,7 +128,7 @@ function EventListenersAppSuspends() {
                                   }}
                                 >
                                   {locationUrl.substring(locationUrl.lastIndexOf("/") + 1)}:
-                                  {location.line}
+                                  {getCachedLocationPositionLabel(locationUrl, location)}
                                 </span>
                               ) : (
                                 "[native code]"

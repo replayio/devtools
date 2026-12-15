@@ -555,7 +555,7 @@ export default function QuickOpenModalWrapper() {
     sourcesToDisplayByUrl: useAppSelector(getSourcesToDisplayByUrl),
     symbols:
       symbolsCacheValue.status === "resolved"
-        ? formatSymbols(symbolsCacheValue.value)
+        ? formatSymbols(symbolsCacheValue.value, selectedSource?.url)
         : { functions: [] },
     symbolsLoading: symbolsCacheValue.status !== "resolved",
     tabs: useAppSelector(getTabs),

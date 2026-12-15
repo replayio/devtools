@@ -3,6 +3,7 @@
  * file, You can obtain one at <http://mozilla.org/MPL/2.0/>. */
 
 import type { PauseFrame } from "devtools/client/debugger/src/reducers/pause";
+import { getCachedLocationPositionLabel } from "replay-next/src/suspense/SourceLineOffsetsCache";
 
 // eslint-disable-next-line max-len
 import { getFilename } from "../../source";
@@ -86,7 +87,7 @@ export function formatCopyName(frame: PauseFrame) {
     throw new Error("no frame source");
   }
   const fileName = getFilename(frame.source);
-  const frameLocation = frame.location.line;
+  const frameLocation = getCachedLocationPositionLabel(frame.source.url, frame.location);
 
   return `${displayName} (${fileName}#${frameLocation})`;
 }
