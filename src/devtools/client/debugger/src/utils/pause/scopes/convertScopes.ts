@@ -105,6 +105,11 @@ function getScopeTitle(scope: Scope) {
       return "<anonymous>";
     }
   }
+  // An ES module's top-level scope, which isn't in @replayio/protocol's ScopeType yet.
+  const type: string = scope.type;
+  if (type === "module") {
+    return "Module";
+  }
   return "Block";
 }
 
