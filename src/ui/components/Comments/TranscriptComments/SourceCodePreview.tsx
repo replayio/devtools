@@ -6,6 +6,7 @@ import Icon from "replay-next/components/Icon";
 import { SourceCodeComment } from "replay-next/components/sources/utils/comments";
 import Tooltip from "replay-next/components/Tooltip";
 import useTooltip from "replay-next/src/hooks/useTooltip";
+import { getCachedLocationPositionLabel } from "replay-next/src/suspense/SourceLineOffsetsCache";
 import { getSourceFileNameFromUrl } from "replay-next/src/utils/source";
 import { parsedTokensToHtml } from "replay-next/src/utils/syntax-parser";
 import { setViewMode } from "ui/actions/layout";
@@ -43,7 +44,12 @@ export default function SourceCodePreview({ comment }: { comment: SourceCodeComm
 
     location = (
       <div>
-        {fileName}:{lineNumber}
+        {fileName}:
+        {getCachedLocationPositionLabel(sourceUrl, {
+          column: columnIndex,
+          line: lineNumber,
+          sourceId,
+        })}
       </div>
     );
   }

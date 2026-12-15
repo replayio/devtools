@@ -6,6 +6,7 @@ import classNames from "classnames";
 import React from "react";
 
 import type { PauseFrame } from "devtools/client/debugger/src/reducers/pause";
+import { getCachedLocationPositionLabel } from "replay-next/src/suspense/SourceLineOffsetsCache";
 import { trackEvent } from "ui/utils/telemetry";
 
 import { formatDisplayName } from "../../../utils/pause/frames";
@@ -48,7 +49,9 @@ function FrameLocation({
   return (
     <span className="location frame-link-source" title={source.url}>
       <span className="filename">{filename}</span>:
-      <span className="line frame-link-line">{location.line}</span>
+      <span className="line frame-link-line">
+        {getCachedLocationPositionLabel(source.url, location)}
+      </span>
     </span>
   );
 }
@@ -115,7 +118,12 @@ export function FrameComponent({
   }
 
   const title = getFrameTitle
-    ? getFrameTitle(`${getFileURL(frame.source, false)}:${frame.location.line}`)
+    ? getFrameTitle(
+        `${getFileURL(frame.source, false)}:${getCachedLocationPositionLabel(
+          frame.source.url,
+          frame.location
+        )}`
+      )
     : undefined;
 
   return (

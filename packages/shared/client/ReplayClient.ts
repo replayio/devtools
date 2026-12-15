@@ -1,4 +1,5 @@
 import {
+  CommandMethods,
   Result as EvaluationResult,
   ExecutionPoint,
   FrameId,
@@ -80,8 +81,15 @@ import {
 import throttle from "lodash/throttle";
 import uniqueId from "lodash/uniqueId";
 
-// eslint-disable-next-line no-restricted-imports
-import { addEventListener, client, initSocket, removeEventListener } from "protocol/socket";
+/* eslint-disable no-restricted-imports */
+import {
+  addEventListener,
+  client,
+  initSocket,
+  removeEventListener,
+  sendMessage,
+} from "protocol/socket";
+/* eslint-enable no-restricted-imports */
 import { assert, compareNumericStrings, defer, waitForTime } from "protocol/utils";
 import { initProtocolMessagesStore } from "replay-next/components/protocol/ProtocolMessagesStore";
 import { insert } from "replay-next/src/utils/array";
@@ -841,6 +849,17 @@ export class ReplayClient implements ReplayClientInterface {
       sessionId
     );
     return hits;
+  }
+
+  async getSourceLineOffsets(sourceId: SourceId): Promise<number[] | null> {
+    const sessionId = await this.waitForSession();
+    // Debugger.getSourceLineOffsets isn't in @replayio/protocol yet.
+    const { lineOffsets } = (await sendMessage(
+      "Debugger.getSourceLineOffsets" as CommandMethods,
+      { sourceId } as any,
+      sessionId
+    )) as { lineOffsets?: number[] };
+    return lineOffsets ?? null;
   }
 
   async getSourceOutline(sourceId: SourceId) {

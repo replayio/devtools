@@ -4,6 +4,7 @@ import { useContext } from "react";
 
 import { InspectorContext } from "replay-next/src/contexts/InspectorContext";
 import { SourcesContext } from "replay-next/src/contexts/SourcesContext";
+import { getCachedLocationPositionLabel } from "replay-next/src/suspense/SourceLineOffsetsCache";
 import { sourcesByIdCache } from "replay-next/src/suspense/SourcesCache";
 import { getSourceFileName } from "replay-next/src/utils/source";
 import { getPreferredLocation } from "replay-next/src/utils/sources";
@@ -34,7 +35,10 @@ export default function FunctionLocationRenderer({ object }: FunctionLocationRen
   );
   const source = sourcesById.get(preferredFunctionLocation.sourceId);
   const fileName = source ? getSourceFileName(source) : preferredFunctionLocation.sourceId;
-  const fnLocation = `${fileName}:${preferredFunctionLocation.line}`;
+  const fnLocation = `${fileName}:${getCachedLocationPositionLabel(
+    source?.url,
+    preferredFunctionLocation
+  )}`;
 
   return (
     <span

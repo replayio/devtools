@@ -258,6 +258,7 @@ export interface ReplayClientInterface {
     locations: SameLineSourceLocations[],
     focusRange: PointRange | null
   ): Promise<HitCount[]>;
+  getSourceLineOffsets(sourceId: SourceId): Promise<number[] | null>;
   getSourceOutline(sourceId: SourceId): Promise<getSourceOutlineResult>;
   getTopFrame(pauseId: PauseId): Promise<getTopFrameResult>;
   hasAnnotationKind(kind: string): Promise<boolean>;

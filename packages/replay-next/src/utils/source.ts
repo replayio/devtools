@@ -59,6 +59,29 @@ export function isWasmUrl(url: string | null | undefined): boolean {
   return !!url?.startsWith("wasm:");
 }
 
+// Chrome writes a position in a wasm module as its byte offset in hex.
+export function formatWasmOffset(offset: number): string {
+  return `0x${offset.toString(16)}`;
+}
+
+// The position to show after a source's name, as in "file.js:12". A location in a wasm source has
+// the byte offset of its line as its column, which Chrome shows instead of the line ("0x1f").
+// Recordings whose runtime didn't report offsets have column 0 there, so the offset comes from the
+// source's line offsets if they're known, or else the line is shown.
+export function getLocationPositionLabel(
+  url: string | null | undefined,
+  location: { line: number; column: number },
+  lineOffsets: number[] | null = null
+): string {
+  if (isWasmUrl(url)) {
+    const offset = location.column || lineOffsets?.[location.line - 1];
+    if (offset != null) {
+      return formatWasmOffset(offset);
+    }
+  }
+  return `${location.line}`;
+}
+
 export function getSourceFileNameFromUrl(url: string): string | null {
   let fileName = url.split("/")?.pop();
   if (fileName == "") {

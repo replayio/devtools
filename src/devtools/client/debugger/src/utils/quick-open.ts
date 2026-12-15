@@ -13,6 +13,7 @@ import type {
 import memoizeOne from "memoize-one";
 
 import { Source } from "replay-next/src/suspense/SourcesCache";
+import { getLocationPositionLabel } from "replay-next/src/utils/source";
 import { truncate as truncateText } from "replay-next/src/utils/text";
 
 import { SearchTypes } from "../reducers/quick-open";
@@ -83,11 +84,11 @@ function formatSourceForList(source: Source, tabUrls: Set<string>) {
   };
 }
 
-export function formatSymbol(symbol: FunctionOutline) {
+export function formatSymbol(symbol: FunctionOutline, url?: string) {
   return {
     id: `${symbol.name}:${symbol.location.begin.line}`,
     title: symbol.name,
-    subtitle: `${symbol.location.begin.line}`,
+    subtitle: getLocationPositionLabel(url, symbol.location.begin),
     value: symbol.name,
     location: symbol.location,
   };
@@ -107,7 +108,7 @@ export function formatProjectFunctions(
       return {
         id: `${name}:${loc.line}:${loc.column}`,
         title: name,
-        subtitle: loc.line,
+        subtitle: getLocationPositionLabel(source.url, loc),
         secondaryTitle: getTruncatedFileName(source),
         value: name,
         location: { begin: loc },
@@ -121,13 +122,13 @@ export function formatProjectFunctions(
 
 const NO_FUNCTIONS_FOUND = { functions: [] };
 
-export const formatSymbols = memoizeOne((symbols: getSourceOutlineResult | null) => {
+export const formatSymbols = memoizeOne((symbols: getSourceOutlineResult | null, url?: string) => {
   if (!symbols) {
     return NO_FUNCTIONS_FOUND;
   }
 
   return {
-    functions: symbols.functions.map(formatSymbol),
+    functions: symbols.functions.map(symbol => formatSymbol(symbol, url)),
   };
 });
 
