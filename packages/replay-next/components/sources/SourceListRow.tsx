@@ -36,6 +36,7 @@ import styles from "./SourceListRow.module.css";
 export type ItemData = {
   breakablePositionsByLine: Map<number, SameLineSourceLocations>;
   executionPointLineHighlight: ExecutionPointLineHighlight | null;
+  formatLineLabel: (lineNumber: number) => string;
   lineHeight: number;
   maxHitCount: number | undefined;
   minHitCount: number | undefined;
@@ -63,6 +64,7 @@ export default function SourceListRow({
   const {
     breakablePositionsByLine,
     executionPointLineHighlight,
+    formatLineLabel,
     maxHitCount,
     minHitCount,
     parsedTokens,
@@ -192,7 +194,7 @@ export default function SourceListRow({
       )}
 
       <div className={styles.LineNumber} data-test-name="SourceLine-LineNumber">
-        {lineNumber}
+        {formatLineLabel(lineNumber)}
       </div>
       <div className={hitCountClassName} data-test-name="SourceLine-HitCount">
         {hitCountsStatus === STATUS_PENDING ? (

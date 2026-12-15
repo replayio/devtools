@@ -6,11 +6,11 @@ import { formatHitCount } from "replay-next/components/sources/utils/formatHitCo
 const MIN_LINE_LENGTH = 3;
 
 export function useMaxStringLengths({
-  lineCount,
+  maxLineLabelLength,
   maxHitCount,
   maxHitCountDefault,
 }: {
-  lineCount: number;
+  maxLineLabelLength: number;
   maxHitCount: number | undefined;
   maxHitCountDefault: number;
 }) {
@@ -30,7 +30,7 @@ export function useMaxStringLengths({
   maxHitCount = maxHitCount ?? prevMaxHitCountRef.current;
 
   return {
-    maxLineIndexStringLength: Math.max(`${lineCount}`.length, MIN_LINE_LENGTH),
+    maxLineIndexStringLength: Math.max(maxLineLabelLength, MIN_LINE_LENGTH),
     maxHitCountStringLength: `${formatHitCount(maxHitCount)}`.length,
   };
 }

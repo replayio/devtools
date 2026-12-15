@@ -24,6 +24,7 @@ import {
   breakpointPositionsByLineCache,
 } from "replay-next/src/suspense/BreakpointPositionsCache";
 import { getCachedMinMaxSourceHitCounts } from "replay-next/src/suspense/SourceHitCountsCache";
+import { sourceLineOffsetsCache } from "replay-next/src/suspense/SourceLineOffsetsCache";
 import { Source } from "replay-next/src/suspense/SourcesCache";
 import { StreamingParser } from "replay-next/src/suspense/SyntaxParsingCache";
 import { ReplayClientContext } from "shared/client/ReplayClientContext";
@@ -73,6 +74,14 @@ export default function SourceList({
   } = useContext(SourcesContext);
 
   const hasMountedRef = useRef<boolean>(false);
+
+  // Only wasm sources have line offsets: the cache doesn't ask for the others' offsets.
+  const { value: lineOffsets = null } = useImperativeCacheValue(
+    sourceLineOffsetsCache,
+    client,
+    sourceId
+  );
+  const formatLineLabel = useMemo(() => createLineLabelFormatter(lineOffsets), [lineOffsets]);
 
   const { executionPointLineHighlight, searchResultLineHighlight, viewSourceLineHighlight } =
     useLineHighlights(sourceId);
@@ -158,7 +167,8 @@ export default function SourceList({
   const [minHitCount, maxHitCount] = getCachedMinMaxSourceHitCounts(sourceId, focusRange);
 
   const { maxLineIndexStringLength, maxHitCountStringLength } = useMaxStringLengths({
-    lineCount: lineCount ?? STREAMING_IN_PROGRESS_PLACEHOLDER_LINE_COUNT,
+    maxLineLabelLength: formatLineLabel(lineCount ?? STREAMING_IN_PROGRESS_PLACEHOLDER_LINE_COUNT)
+      .length,
     maxHitCount,
     maxHitCountDefault: STREAMING_IN_PROGRESS_PLACEHOLDER_MAX_HIT_COUNT,
   });
@@ -184,6 +194,7 @@ export default function SourceList({
   const itemData = {
     breakablePositionsByLine,
     executionPointLineHighlight,
+    formatLineLabel,
     lineHeight,
     maxHitCount: maxHitCount ?? STREAMING_IN_PROGRESS_PLACEHOLDER_MAX_HIT_COUNT,
     minHitCount: minHitCount ?? 0,
@@ -229,4 +240,17 @@ export default function SourceList({
       </List>
     </div>
   );
+}
+
+// Like Chrome, a wasm source's lines are labeled with their module byte offsets, padded to one more
+// hex digit than the last offset has.
+function createLineLabelFormatter(lineOffsets: number[] | null): (lineNumber: number) => string {
+  if (lineOffsets == null || lineOffsets.length === 0) {
+    return lineNumber => `${lineNumber}`;
+  }
+  const digits = lineOffsets[lineOffsets.length - 1].toString(16).length + 1;
+  return lineNumber => {
+    const offset = lineOffsets[Math.min(lineNumber, lineOffsets.length) - 1];
+    return `0x${offset.toString(16).padStart(digits, "0")}`;
+  };
 }
