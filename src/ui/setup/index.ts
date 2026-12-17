@@ -10,6 +10,7 @@ import { userData } from "shared/user-data/GraphQL/UserData";
 import { CONSOLE_SETTINGS_DATABASE, POINTS_DATABASE } from "shared/user-data/IndexedDB/config";
 import { preloadIDBInitialValues } from "shared/user-data/IndexedDB/utils";
 import { getRecordingId } from "shared/utils/recording";
+import { getRecordingLinkToken } from "shared/utils/recordingLinkToken";
 import { UIStore } from "ui/actions";
 import { getRecording } from "ui/hooks/recordings";
 import { getUserSettings } from "ui/hooks/settings";
@@ -172,7 +173,9 @@ export async function bootstrapApp(accessToken: string | null) {
 
   applyThemeToDOM(getEffectiveTheme(userData.get("global_theme")));
 
-  getUserInfo().then(async userInfo => {
+  // A recording link token never has a user, and an expired one makes this request fail.
+  const userInfoPromise = getRecordingLinkToken() ? Promise.resolve(undefined) : getUserInfo();
+  userInfoPromise.then(async userInfo => {
     if (userInfo) {
       const recordingId = getRecordingId();
       let rec = null;

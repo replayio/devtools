@@ -1,6 +1,7 @@
 import { ReactNode, useState } from "react";
 
 import { Button } from "replay-next/components/Button";
+import { getRecordingLinkReopenUrl } from "shared/utils/recordingLinkToken";
 import { setExpectedError } from "ui/actions/errors";
 import { Dialog, DialogActions, DialogDescription, DialogTitle } from "ui/components/shared/Dialog";
 import { DefaultViewportWrapper } from "ui/components/shared/Viewport";
@@ -49,6 +50,13 @@ export function ExpectedErrorModal({
     }
     case "request-access": {
       actionButton = <RequestRecordingAccessButton />;
+      break;
+    }
+    case "reopen-link": {
+      const reopenUrl = getRecordingLinkReopenUrl();
+      if (reopenUrl) {
+        actionButton = <ReopenLinkButton reopenUrl={reopenUrl} />;
+      }
       break;
     }
     case "try-again": {
@@ -107,6 +115,10 @@ function RequestRecordingAccessButton() {
   };
 
   return <Button onClick={onClick}>Request access</Button>;
+}
+
+function ReopenLinkButton({ reopenUrl }: { reopenUrl: string }) {
+  return <Button onClick={() => (window.location.href = reopenUrl)}>Open a fresh link</Button>;
 }
 
 function SignInButton() {
