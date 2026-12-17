@@ -19,6 +19,7 @@ import { extractGraphQLError } from "shared/graphql/apolloClient";
 import { Recording } from "shared/graphql/types";
 import { userData } from "shared/user-data/GraphQL/UserData";
 import { isTest } from "shared/utils/environment";
+import { getRecordingLinkReopenUrl, getRecordingLinkToken } from "shared/utils/recordingLinkToken";
 import { UIThunkAction } from "ui/actions";
 import * as actions from "ui/actions/app";
 import { getRecording } from "ui/hooks/recordings";
@@ -59,6 +60,10 @@ export function getAccessibleRecording(
   return async (dispatch, getState) => {
     try {
       const recording = await getRecording(recordingId);
+      if (!recording && getRecordingLinkToken()) {
+        dispatch(setExpectedError(getRecordingLinkExpiredError()));
+        return null;
+      }
       if (!recording || recording.isInitialized) {
         const isAuthenticated = !!actions.getAccessToken(getState());
         const expectedError = getRecordingNotAccessibleError(recording, isAuthenticated);
@@ -73,6 +78,10 @@ export function getAccessibleRecording(
     } catch (err) {
       if (isRecordingDeletedError(err)) {
         dispatch(setExpectedError(getDeletedRecordingError()));
+        return null;
+      }
+      if (getRecordingLinkToken() && isUnauthenticatedError(err)) {
+        dispatch(setExpectedError(getRecordingLinkExpiredError()));
         return null;
       }
 
@@ -107,6 +116,36 @@ function isRecordingDeletedError(err: unknown): boolean {
     err instanceof ApolloError &&
     err.graphQLErrors.some(e => e.extensions?.code === "DELETED_OBJECT")
   );
+}
+
+// An expired or invalid token fails the whole request with HTTP 401, which Apollo reports as a
+// network error that carries the GraphQL errors in its result.
+function isUnauthenticatedError(err: unknown): boolean {
+  if (!(err instanceof ApolloError)) {
+    return false;
+  }
+  const networkResult =
+    err.networkError && "result" in err.networkError ? err.networkError.result : undefined;
+  const networkErrors: unknown[] =
+    typeof networkResult === "object" && Array.isArray(networkResult.errors)
+      ? networkResult.errors
+      : [];
+  return [...err.graphQLErrors, ...networkErrors].some(
+    e =>
+      typeof e === "object" &&
+      e !== null &&
+      (e as { extensions?: { code?: unknown } }).extensions?.code === "UNAUTHENTICATED"
+  );
+}
+
+export function getRecordingLinkExpiredError(): ExpectedError {
+  return {
+    message: "This link expired",
+    content: getRecordingLinkReopenUrl()
+      ? "Open the recording again to get a fresh link."
+      : "Ask for a new link to this replay.",
+    action: "reopen-link",
+  };
 }
 
 function getRecordingNotAccessibleError(

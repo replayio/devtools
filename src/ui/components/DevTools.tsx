@@ -23,8 +23,9 @@ import { ReplayClientInterface } from "shared/client/types";
 import { getTestEnvironment } from "shared/test-suites/RecordingTestMetadata";
 import { useGraphQLUserData } from "shared/user-data/GraphQL/useGraphQLUserData";
 import { userData } from "shared/user-data/GraphQL/UserData";
+import { getRecordingLinkToken } from "shared/utils/recordingLinkToken";
 import { getAccessToken, getProcessing } from "ui/actions/app";
-import { createSocket } from "ui/actions/session";
+import { createSocket, getRecordingLinkExpiredError, setExpectedError } from "ui/actions/session";
 import { DevToolsDynamicLoadingMessage } from "ui/components/DevToolsDynamicLoadingMessage";
 import { NodePickerContextRoot } from "ui/components/NodePickerContext";
 import { RecordingDocumentTitle } from "ui/components/RecordingDocumentTitle";
@@ -35,7 +36,7 @@ import { useGetRecording, useGetRecordingId } from "ui/hooks/recordings";
 import { useTrackLoadingIdleTime } from "ui/hooks/tracking";
 import { useGetUserInfo, useUserIsAuthor } from "ui/hooks/users";
 import { getViewMode } from "ui/reducers/layout";
-import { useAppSelector } from "ui/setup/hooks";
+import { useAppDispatch, useAppSelector } from "ui/setup/hooks";
 import { UIState } from "ui/state";
 import {
   endUploadWaitTracking,
@@ -158,6 +159,7 @@ function _DevTools({
   showCommandPalette,
   uploadComplete,
 }: DevToolsProps) {
+  const dispatch = useAppDispatch();
   const accessToken = useAppSelector(getAccessToken);
   const isAuthenticated = !!accessToken;
   const recordingId = useGetRecordingId();
@@ -226,14 +228,22 @@ function _DevTools({
 
   useEffect(() => {
     async function createSocketWithToken() {
+      const recordingLinkToken = getRecordingLinkToken();
       if (accessToken) {
         await client.Authentication.setAccessToken({ accessToken });
+      } else if (recordingLinkToken) {
+        try {
+          await client.Authentication.setAccessToken({ accessToken: recordingLinkToken });
+        } catch {
+          dispatch(setExpectedError(getRecordingLinkExpiredError()));
+          return;
+        }
       }
 
       createSocket(recordingId);
     }
     createSocketWithToken();
-  }, [accessToken, createSocket, recordingId]);
+  }, [accessToken, createSocket, dispatch, recordingId]);
 
   useEffect(() => {
     if (uploadComplete && loadingFinished) {

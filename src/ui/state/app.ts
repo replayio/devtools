@@ -39,7 +39,8 @@ export type ErrorActions =
   | "library"
   | "request-access"
   | "team-billing"
-  | "try-again";
+  | "try-again"
+  | "reopen-link";
 export interface ExpectedError {
   message: string;
   content: string;

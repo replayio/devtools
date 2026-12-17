@@ -12,6 +12,7 @@ import { replayClient } from "shared/client/ReplayClientContext";
 import { createApolloClient } from "shared/graphql/apolloClient";
 import { getReadOnlyParamsFromURL, isTest } from "shared/utils/environment";
 import { getRecordingId } from "shared/utils/recording";
+import { consumeRecordingLinkToken, getRecordingLinkToken } from "shared/utils/recordingLinkToken";
 import _App from "ui/components/App";
 import { RootErrorBoundary } from "ui/components/Errors/RootErrorBoundary";
 import MaintenanceModeScreen from "ui/components/MaintenanceMode";
@@ -112,8 +113,14 @@ const App = ({ apiKey, ...props }: AppProps & AuthProps) => {
       setToken({ token });
     }
 
+    // A recording link token (from Replay QA) opens the recording as a logged-out viewer,
+    // so it takes precedence over the user's own session.
+    const recordingLink = consumeRecordingLinkToken();
+
     if (!token) {
-      if (!window.__IS_RECORD_REPLAY_RUNTIME__) {
+      if (recordingLink) {
+        setToken({ token: null });
+      } else if (!window.__IS_RECORD_REPLAY_RUNTIME__) {
         fetchToken();
       } else {
         getTokenFromBrowser();
@@ -129,7 +136,10 @@ const App = ({ apiKey, ...props }: AppProps & AuthProps) => {
     <SystemProvider>
       {head}
       <ApolloProvider
-        client={createApolloClient(token.token ?? undefined, getReadOnlyParamsFromURL().testScope)}
+        client={createApolloClient(
+          token.token ?? getRecordingLinkToken() ?? undefined,
+          getReadOnlyParamsFromURL().testScope
+        )}
       >
         <ConfirmProvider>
           <Routing {...props} accessToken={token.token} />
