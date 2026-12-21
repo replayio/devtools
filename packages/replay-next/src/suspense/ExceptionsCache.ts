@@ -40,15 +40,15 @@ function transformPoint(pointDescription: PointDescription): UncaughtException {
 }
 
 // The frames of a process which aborted, e.g. after running out of memory, are unwound
-// by the recording's end. A pause at the end of such a frame has no exception, and has
-// the reason the runtime gave for the abort instead.
+// by the recording's end. A pause at the end of such a frame has the reason the runtime
+// gave for the abort as its exception, a string, and the kind tells it from a thrown one.
 type PauseException = {
-  abortReason: string | undefined;
   exception: Value | undefined;
+  kind: "abort" | undefined;
 };
 
 // @replayio/protocol doesn't have this field yet.
-type ExceptionValueResult = getExceptionValueResult & { abortReason?: string };
+type ExceptionValueResult = getExceptionValueResult & { kind?: "abort" };
 
 export const pauseExceptionCache = createCache<
   [client: ReplayClientInterface, pauseId: PauseId],
@@ -61,7 +61,7 @@ export const pauseExceptionCache = createCache<
     const result: ExceptionValueResult = await client.getExceptionValue(pauseId);
     const sources = await sourcesByIdCache.readAsync(client);
     cachePauseData(client, sources, pauseId, result.data);
-    return { abortReason: result.abortReason, exception: result.exception };
+    return { exception: result.exception, kind: result.kind };
   },
 });
 

@@ -134,13 +134,13 @@ function Scope({
 
 function AbortReason({ pauseId }: { pauseId: PauseId }) {
   const replayClient = useContext(ReplayClientContext);
-  const { abortReason } = pauseExceptionCache.read(replayClient, pauseId);
-  if (abortReason === undefined) {
+  const { exception, kind } = pauseExceptionCache.read(replayClient, pauseId);
+  if (kind !== "abort") {
     return null;
   }
   return (
     <div className="warning" data-test-name="AbortReason">
-      The recorded process aborted here: {abortReason}
+      The recorded process aborted here: {exception?.value}
     </div>
   );
 }
