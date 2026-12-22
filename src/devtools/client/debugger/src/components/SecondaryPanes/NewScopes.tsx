@@ -6,6 +6,7 @@ import Inspector from "replay-next/components/inspector/Inspector";
 import ScopesInspector from "replay-next/components/inspector/ScopesInspector";
 import { TimelineContext } from "replay-next/src/contexts/TimelineContext";
 import { useIsPointWithinFocusWindow } from "replay-next/src/hooks/useIsPointWithinFocusWindow";
+import { pauseExceptionCache } from "replay-next/src/suspense/ExceptionsCache";
 import { getFrameSuspense } from "replay-next/src/suspense/FrameCache";
 import { frameScopesCache } from "replay-next/src/suspense/ScopeCache";
 import { sourcesByIdCache } from "replay-next/src/suspense/SourcesCache";
@@ -17,7 +18,7 @@ import { getPreferredGeneratedSources } from "ui/reducers/sources";
 import { useAppDispatch, useAppSelector } from "ui/setup/hooks";
 import { pickScopes } from "ui/suspense/scopeCache";
 
-import { getSeekLock, getSelectedFrameId } from "../../selectors";
+import { getPauseId, getSeekLock, getSelectedFrameId } from "../../selectors";
 import { ConvertedScope, convertScopes } from "../../utils/pause/scopes/convertScopes";
 import styles from "./NewObjectInspector.module.css";
 
@@ -131,7 +132,21 @@ function Scope({
   return null;
 }
 
+function AbortReason({ pauseId }: { pauseId: PauseId }) {
+  const replayClient = useContext(ReplayClientContext);
+  const { exception, kind } = pauseExceptionCache.read(replayClient, pauseId);
+  if (kind !== "abort") {
+    return null;
+  }
+  return (
+    <div className="warning" data-test-name="AbortReason">
+      The recorded process aborted here: {exception?.value}
+    </div>
+  );
+}
+
 export default function NewScopes() {
+  const pauseId = useAppSelector(getPauseId);
   const selectedFrameId = useAppSelector(getSelectedFrameId);
   const dispatch = useAppDispatch();
 
@@ -155,6 +170,14 @@ export default function NewScopes() {
   return (
     <div className="scopes-content">
       <div className="pane scopes-list" data-test-name="ScopesList">
+        {/* This has its own boundaries so the scopes neither wait for it nor fail with it. */}
+        {pauseId && selectedFrameId ? (
+          <InlineErrorBoundary name="AbortReason" key={pauseId} fallback={null}>
+            <Suspense fallback={null}>
+              <AbortReason pauseId={pauseId} />
+            </Suspense>
+          </InlineErrorBoundary>
+        ) : null}
         <InlineErrorBoundary
           name="NewScopes"
           key={`${selectedFrameId?.pauseId}:${selectedFrameId?.frameId}`}
