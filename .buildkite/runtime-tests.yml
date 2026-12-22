@@ -50,28 +50,38 @@ steps:
     if: build.env("OS") == "macos" && build.env("ARCH") == "arm64"
     timeout_in_minutes: 60
     commands:
+      # The Mac keeps its disk and processes between jobs, so the job removes its files and
+      # stops the dev server, which outlives the npx process that the test script kills.
+      # Node comes from the official tarball because the Mac's own is Homebrew's latest.
+      - |
+        JOB_DIR=$$(mktemp -d)
+        trap 'lsof -t -iTCP:3000 -sTCP:LISTEN | xargs -r kill || true; rm -rf "$$JOB_DIR"' EXIT
+        export RECORD_REPLAY_DIRECTORY="$$JOB_DIR/replay"
+        mkdir "$$JOB_DIR/node" "$$RECORD_REPLAY_DIRECTORY"
+        NODE_VERSION=$$(tr -d 'v[:space:]' < .nvmrc)
+        curl -fsSL "https://nodejs.org/dist/v$${NODE_VERSION}/node-v$${NODE_VERSION}-darwin-arm64.tar.xz" | tar -xJ -C "$$JOB_DIR/node" --strip-components=1
+        export PATH="$$JOB_DIR/node/bin:$$PATH"
+        hash -r
+        node --version
       - "be_cmd node_deps -- npx yarn install"
       - "npx tsc --build packages/playwright-recorder/tsconfig.json"
-      - "be_cmd run_tests -- ts-node ./packages/e2e-tests/scripts/buildkite_run_tests_from_reason-macos-arm64.ts"
+      # npx also puts ts-node on PATH, where running save-examples.ts looks for it.
+      - "be_cmd run_tests -- npx ts-node ./packages/e2e-tests/scripts/buildkite_run_tests_from_reason-macos-arm64.ts"
     agents:
+      - "queue=macos"
       - "os=macos"
-      - "arch=arm64"
-      - "queue=runtime"
-      - "runtimeType=test"
     plugins:
       - seek-oss/aws-sm#v2.3.1:
           region: us-east-2
+          # The Mac's role can read only the secrets listed for it in replayio/backend
+          # pulumi/build-machines/elastic_build_pool.ts.
           env:
-            BUILDKITE_AGENT_TOKEN: "prod/buildkite-agent-token"
             AUTOMATED_TEST_SECRET: "graphql-automated-test-secret"
             RECORD_REPLAY_API_KEY: "runtime-record-replay-api-key"
             HASURA_ADMIN_SECRET: "prod/hasura-admin-secret"
             RUNTIME_TEAM_API_KEY: runtime-replay-api-key
             BUILDEVENT_APIKEY: honeycomb-api-key
-            BUILDEVENT_BUILDKITE_API_TOKEN: buildkite-api-token-honeycomb-build-events
       - replayio/buildevents#0c2adb2: ~
     env:
-      DISPLAY: ":1"
       PLAYWRIGHT_HEADLESS: "true"
       PLAYWRIGHT_CHROMIUM: "true"
-      ARCHITECTURE: "arm64"
