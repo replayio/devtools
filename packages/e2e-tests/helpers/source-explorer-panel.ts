@@ -1,6 +1,7 @@
 import { Locator, Page, expect } from "@playwright/test";
 import chalk from "chalk";
 
+import { openSidePanel } from "./layout";
 import { getSourceTab, waitForSelectedSource } from "./source-panel";
 import { debugPrint, waitFor } from "./utils";
 
@@ -84,15 +85,5 @@ export async function openSource(page: Page, url: string): Promise<void> {
 }
 
 export async function openSourceExplorerPanel(page: Page): Promise<void> {
-  const pane = getSourcesPane(page);
-
-  const isVisible = await pane.isVisible();
-  if (!isVisible) {
-    const button = page.locator('[data-test-name="ToolbarButton-SourceExplorer"]');
-    await button.click();
-
-    await waitFor(async () => {
-      await expect(await pane.isVisible()).toBe(true);
-    });
-  }
+  await openSidePanel(page, "SourceExplorer", getSourcesPane(page));
 }
