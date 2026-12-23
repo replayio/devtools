@@ -226,6 +226,8 @@ export function getMessageSourceLink(message: Locator): Locator {
 
 export async function getFrameLocationsFromMessage(message: Locator) {
   await expandConsoleMessage(message);
+  // The stack is rendered once the sources of its frames have loaded.
+  await message.locator('[data-test-name="Stack"]').waitFor();
   const frameLocations = message.locator(
     '[data-test-name="Stack"] [data-test-name="Console-Source"]'
   );

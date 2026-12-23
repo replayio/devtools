@@ -1,7 +1,6 @@
 import { openDevToolsTab, startTest } from "../helpers";
 import { openConsolePanel, warpToMessage } from "../helpers/console-panel";
-import { toggleToolboxLayout } from "../helpers/layout";
-import { closeSidePanel } from "../helpers/pause-information-panel";
+import { closeSidePanel, toggleToolboxLayout } from "../helpers/layout";
 import {
   stackingTestCases,
   verifyStackingTestCaseSelectedElementUnderCursor,

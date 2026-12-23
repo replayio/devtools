@@ -9,7 +9,7 @@ import {
   waitForElementsToLoad,
   waitForSelectedElementsRow,
 } from "../helpers/elements-panel";
-import { closeSidePanel } from "../helpers/pause-information-panel";
+import { closeSidePanel } from "../helpers/layout";
 import { waitFor } from "../helpers/utils";
 import test from "../testFixture";
 

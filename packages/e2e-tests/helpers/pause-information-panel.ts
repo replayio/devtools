@@ -4,6 +4,7 @@ import chalk from "chalk";
 
 import { POINT_BEHAVIOR_DISABLED_TEMPORARILY, POINT_BEHAVIOR_ENABLED } from "shared/client/types";
 
+import { openSidePanel } from "./layout";
 import { Expected } from "./types";
 import { debugPrint, forEach, toggleExpandable, waitFor } from "./utils";
 
@@ -41,17 +42,6 @@ export async function expandAllScopesBlocks(page: Page): Promise<void> {
   await forEach(blocks, async (block: Locator) => {
     await toggleExpandable(page, { scope: block });
   });
-}
-
-export async function closeSidePanel(page: Page) {
-  // Ensure that it's closed by forcing the "Pause" pane to open instead...
-  const pane = getPrintStatementsAccordionPane(page);
-  const pauseButton = page.locator('[data-test-name="ToolbarButton-PauseInformation"]');
-  await pauseButton.click();
-  const isVisible = await pane.isVisible();
-  if (isVisible) {
-    await pauseButton.click();
-  }
 }
 
 export function getCallStackAccordionPane(page: Page): Locator {
@@ -107,13 +97,7 @@ export async function openCallStackPane(page: Page): Promise<void> {
 }
 
 export async function openPauseInformationPanel(page: Page): Promise<void> {
-  // Only click if it's not already open; clicking again will collapse the side bar.
-  const pane = getPrintStatementsAccordionPane(page);
-
-  let isVisible = await pane.isVisible();
-  if (!isVisible) {
-    await page.locator('[data-test-name="ToolbarButton-PauseInformation"]').click();
-  }
+  await openSidePanel(page, "PauseInformation", getPrintStatementsAccordionPane(page));
 }
 
 export async function openPrintStatementsAccordionPane(page: Page): Promise<void> {

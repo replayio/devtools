@@ -11,7 +11,7 @@ import {
   waitForElementsToLoad,
   waitForSelectedElementsRow,
 } from "../helpers/elements-panel";
-import { closeSidePanel } from "../helpers/pause-information-panel";
+import { closeSidePanel } from "../helpers/layout";
 import {
   stackingTestCases,
   verifyStackingTestCaseSelectedElementUnderCursor,
